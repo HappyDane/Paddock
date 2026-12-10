@@ -23,6 +23,9 @@ public partial class SettingsWindow : Window
         InitializeComponent();
         WindowTheme.Follow(this);
 
+        // Never taller than the screen it opens on; the content scrolls.
+        Height = Math.Max(MinHeight, Math.Min(Height, SystemParameters.WorkArea.Height - 40));
+
         _viewModel = new SettingsViewModel((App)Application.Current);
         DataContext = _viewModel;
 

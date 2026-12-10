@@ -56,6 +56,7 @@
         </Style>
     </Window.Resources>
 
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
     <StackPanel Margin="28,24,28,20">
 
         <StackPanel Orientation="Horizontal" Margin="0,0,0,22">
@@ -184,4 +185,5 @@
                     Click="Draw_Click" />
         </StackPanel>
     </StackPanel>
+    </ScrollViewer>
 </Window>

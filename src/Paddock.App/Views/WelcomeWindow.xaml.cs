@@ -19,6 +19,9 @@ public partial class WelcomeWindow : Window
         InitializeComponent();
         WindowTheme.Follow(this);
 
+        // On a small screen the guide scrolls rather than run off the bottom.
+        MaxHeight = SystemParameters.WorkArea.Height - 24;
+
         _app = (App)Application.Current;
         var settings = _app.Settings.Settings;
 

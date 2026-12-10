@@ -7,6 +7,16 @@ namespace Paddock.Shell;
 public static class WindowStyles
 {
     /// <summary>
+    /// Passes this process's right to put a window in front of the user on to
+    /// whoever shows one next. Windows only lets the program the user just
+    /// started (or is working in) come to the front; a second Paddock.exe has
+    /// that right, the running Paddock it wakes does not — and its window
+    /// would open behind everything.
+    /// </summary>
+    public static void LetAnotherProcessTakeForeground()
+        => NativeMethods.AllowSetForegroundWindow(NativeMethods.ASFW_ANY);
+
+    /// <summary>
     /// Turns a window into a pure visual: the mouse goes straight through it,
     /// it is never activated, and it has no Alt-Tab entry. Used for the
     /// rectangle shown while a paddock is drawn on the desktop.

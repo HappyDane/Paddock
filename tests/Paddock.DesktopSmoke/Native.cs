@@ -54,11 +54,14 @@ internal static class Native
     private const uint MOUSEEVENTF_VIRTUALDESK = 0x4000;
     private const uint MOUSEEVENTF_ABSOLUTE = 0x8000;
 
+    internal const byte VK_SHIFT = 0x10;
     internal const byte VK_CONTROL = 0x11;
+    internal const byte VK_RIGHT = 0x27;
     internal const byte VK_F12 = 0x7B;
     internal const byte VK_RETURN = 0x0D;
     internal const byte VK_ESCAPE = 0x1B;
     internal const byte VK_LWIN = 0x5B;
+    private const uint KEYEVENTF_EXTENDEDKEY = 0x0001;
     private const uint KEYEVENTF_KEYUP = 0x0002;
 
     internal const uint GW_HWNDNEXT = 2;
@@ -347,9 +350,16 @@ internal static class Native
 
     // --- Keyboard ---
 
-    internal static void KeyDown(byte vk) => keybd_event(vk, 0, 0, IntPtr.Zero);
+    internal static void KeyDown(byte vk) => keybd_event(vk, 0, ExtendedFlag(vk), IntPtr.Zero);
 
-    internal static void KeyUp(byte vk) => keybd_event(vk, 0, KEYEVENTF_KEYUP, IntPtr.Zero);
+    internal static void KeyUp(byte vk) => keybd_event(vk, 0, KEYEVENTF_KEYUP | ExtendedFlag(vk), IntPtr.Zero);
+
+    /// <summary>
+    /// The arrow keys (and Home, End, Insert, Delete) exist twice: sent as
+    /// "extended" they are the dedicated keys, otherwise the numeric keypad's,
+    /// which Shift and Num Lock reinterpret.
+    /// </summary>
+    private static uint ExtendedFlag(byte vk) => vk is >= 0x21 and <= 0x28 or 0x2D or 0x2E ? KEYEVENTF_EXTENDEDKEY : 0;
 
     internal static void Press(byte key)
     {

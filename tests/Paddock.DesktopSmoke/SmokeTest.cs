@@ -71,6 +71,9 @@ internal sealed class SmokeTest
         Step("Sort By > File Size reorders the icons", SortBySize);
         Step("Sort By > Date Modified reorders the icons", SortByDate);
         Step("Sort By > Ascending reverses the order", ToggleAscending);
+        Step("Clicks, Ctrl, Ctrl+A, Esc and the arrow keys select icons", SelectsIcons);
+        Step("Starting Paddock again opens Settings; the theme switches live; the Quick Guide opens", SecondLaunchOpensSettings);
+        Step("Fill from Desktop says so in Paddock's own dialog when there is nothing to collect", NothingToCollectDialog);
         Step("An auto-organize rule moves a new desktop file in, leaves it out once dragged out, and ignores saves", AutoOrganizeRule);
         Step("Appearance… changes colour, icon size and opacity live, and Reset undoes them", ChangeAppearance);
         Step("The eyedropper, frosted glass and icon tint apply live, and Reset undoes them", EyedropperGlassAndTint);
@@ -78,6 +81,8 @@ internal sealed class SmokeTest
         Step("Show Desktop (Win+D) keeps the paddock visible", ShowDesktopKeepsPaddock);
         Step("Double-clicking empty desktop hides the paddock and desktop icons, and shows them again", DoubleClickHidesAndShows);
         Step("Dragging an icon out puts it back on the desktop", DragIconOut);
+        Step("Dragging two selected icons out puts both back on the desktop", DragSelectionOut);
+        Step("Dragging a corner resizes the paddock from that corner", ResizeFromCorner);
         Step("An all-users desktop shortcut can be grouped", GroupSharedItem);
         Step("After a crash, Paddock starts again by itself with its icons", RestartsAfterCrash);
         Step("When Paddock freezes, its watchdog ends it and starts it again", RestartsAfterFreeze);
@@ -536,6 +541,219 @@ internal sealed class SmokeTest
             Native.Chord(Native.VK_LWIN, (byte)'D');
             Thread.Sleep(1500);
         }
+    }
+
+    private void SelectsIcons()
+    {
+        var all = PaddockItems();
+        Check(all.Count >= 3, $"Only {all.Count} test icon(s) in the paddock: nothing to select between.");
+
+        // Never two clicks on one icon within the double-click time: that opens it.
+        Thread.Sleep(700);
+        Native.Click(PaddockItemCentre(all[0]));
+        ExpectSelected(all[0]);
+
+        Native.KeyDown(Native.VK_CONTROL);
+        Native.Click(PaddockItemCentre(all[2]));
+        Native.KeyUp(Native.VK_CONTROL);
+        ExpectSelected(all[0], all[2]);
+        KeepImage("selection", Union(PaddockRect, Rectangle.Empty));
+
+        Native.Chord(Native.VK_CONTROL, (byte)'A');
+        ExpectSelected(all.ToArray());
+
+        Native.Press(Native.VK_ESCAPE);
+        ExpectSelected();
+
+        Thread.Sleep(700);
+        Native.Click(PaddockItemCentre(all[0]));
+        ExpectSelected(all[0]);
+
+        Native.Press(Native.VK_RIGHT);
+        ExpectSelected(all[1]);
+
+        Native.Chord(Native.VK_SHIFT, Native.VK_RIGHT);
+        ExpectSelected(all[1], all[2]);
+
+        // A click on the paddock itself lets go of them.
+        Native.Click(PaddockDropPoint);
+        ExpectSelected();
+    }
+
+    /// <summary>The icons the paddock reports as selected (to a screen reader, and so to this test).</summary>
+    private List<string> SelectedItems()
+    {
+        try
+        {
+            return AutomationElement.FromHandle(_paddock)
+                .FindAll(TreeScope.Descendants, new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.DataItem))
+                .Cast<AutomationElement>()
+                .Where(e => e.Current.ItemStatus == "Selected")
+                .Select(e => e.Current.Name)
+                .ToList();
+        }
+        catch (Exception ex) when (ex is ElementNotAvailableException or InvalidOperationException)
+        {
+            return [];
+        }
+    }
+
+    private void ExpectSelected(params string[] names)
+    {
+        List<string> selected = [];
+        WaitUntil(() => (selected = SelectedItems()).SequenceEqual(names),
+            names.Length == 0 ? "nothing to be selected" : $"[{string.Join(", ", names)}] to be selected",
+            TimeSpan.FromSeconds(5),
+            () => $"selected: [{string.Join(", ", selected)}]");
+    }
+
+    private void SecondLaunchOpensSettings()
+    {
+        var settings = IntPtr.Zero;
+        var guide = IntPtr.Zero;
+
+        try
+        {
+            using (var second = Process.Start(new ProcessStartInfo(_exe)
+                   {
+                       UseShellExecute = false,
+                       WorkingDirectory = Path.GetDirectoryName(_exe)!,
+                   })!)
+            {
+                Check(second.WaitForExit(20000), "The second Paddock.exe did not exit.");
+            }
+
+            WaitUntil(() => (settings = FindAppWindow("Paddock Settings")) != IntPtr.Zero, "the Settings window to open",
+                TimeSpan.FromSeconds(10), DescribeAppWindows);
+            Check(!_app!.HasExited, "The running Paddock exited when a second one was started.");
+            Thread.Sleep(800);
+            KeepImage("settings", RectangleOf(settings));
+            Screenshot("settings");
+
+            Check(FindAppElement("Start with Windows", ControlType.CheckBox) is not null, "Settings has no Start with Windows switch.");
+            Check(FindAppElement("Change keyboard shortcut", ControlType.Button) is not null, "Settings has no hotkey button.");
+
+            // The theme applies as it is chosen, to everything that is open.
+            ChooseTheme("Light", "light");
+            Thread.Sleep(600);
+            KeepImage("settings-light", RectangleOf(settings));
+            ChooseTheme("Dark", "dark");
+
+            var link = WaitFor(() => FindAppElement("Quick Guide", ControlType.Button, includeOffscreen: true),
+                "the Quick Guide link", TimeSpan.FromSeconds(3));
+            ((InvokePattern)link.GetCurrentPattern(InvokePattern.Pattern)).Invoke();
+
+            WaitUntil(() => (guide = FindAppWindow("Paddock Quick Guide")) != IntPtr.Zero, "the Quick Guide to open",
+                TimeSpan.FromSeconds(10), DescribeAppWindows);
+            Thread.Sleep(800);
+            KeepImage("guide", RectangleOf(guide));
+            Screenshot("guide");
+            Check(FindAppElement("Draw a Paddock", ControlType.Button) is not null, "The Quick Guide has no Draw a Paddock button.");
+        }
+        finally
+        {
+            // Never leave a window over the desktop the next steps work on.
+            foreach (var window in new[] { guide, settings })
+            {
+                if (window != IntPtr.Zero)
+                    Native.Close(window);
+            }
+
+            WaitUntil(() => FindAppWindow("Paddock Quick Guide") == IntPtr.Zero && FindAppWindow("Paddock Settings") == IntPtr.Zero,
+                "Settings and the Quick Guide to close", TimeSpan.FromSeconds(10), DescribeAppWindows);
+        }
+    }
+
+    private void ChooseTheme(string label, string stored)
+    {
+        ClickElement(WaitFor(() => FindAppElement("Theme", ControlType.ComboBox), "the Theme drop-down", TimeSpan.FromSeconds(3)));
+        ClickElement(WaitFor(() => FindAppElement(label, ControlType.ListItem), $"the {label} theme in the list", TimeSpan.FromSeconds(3)));
+        WaitUntil(() => TopSetting("globalTheme") == stored, $"settings.json to say the theme is {stored}",
+            TimeSpan.FromSeconds(5), () => $"it says {TopSetting("globalTheme")}");
+    }
+
+    private static Rectangle RectangleOf(IntPtr window)
+    {
+        Native.GetWindowRect(window, out var r);
+        return new Rectangle(r.Left, r.Top, r.Width, r.Height);
+    }
+
+    private void NothingToCollectDialog()
+    {
+        // No archives on the test desktop: Paddock says so, and moves nothing.
+        InvokeMenu("Fill from Desktop", "Archives");
+
+        var dialog = IntPtr.Zero;
+        try
+        {
+            WaitUntil(() => (dialog = FindAppWindow("Paddock")) != IntPtr.Zero, "Paddock's dialog to open",
+                TimeSpan.FromSeconds(10), DescribeAppWindows);
+            Thread.Sleep(500);
+            KeepImage("dialog", RectangleOf(dialog));
+
+            ClickElement(WaitFor(() => FindAppElement("OK", ControlType.Button), "the dialog's OK button", TimeSpan.FromSeconds(3)));
+            WaitUntil(() => FindAppWindow("Paddock") == IntPtr.Zero, "the dialog to close", TimeSpan.FromSeconds(5));
+        }
+        finally
+        {
+            if (FindAppWindow("Paddock") is var open && open != IntPtr.Zero)
+                Native.Close(open);
+        }
+    }
+
+    private void DragSelectionOut()
+    {
+        MinimiseOtherWindows();
+        string[] names = ["Smoke Bravo", "Smoke Charlie"];
+
+        Thread.Sleep(700);
+        Native.Click(PaddockItemCentre(names[0]));
+        Native.KeyDown(Native.VK_CONTROL);
+        Native.Click(PaddockItemCentre(names[1]));
+        Native.KeyUp(Native.VK_CONTROL);
+        ExpectSelected(names);
+
+        Thread.Sleep(700);
+        var target = BareDesktopPoint();
+        Info($"Dropping both on bare desktop at {target}.");
+        Native.Drag(PaddockItemCentre(names[1]), target);
+
+        foreach (var name in names)
+        {
+            WaitUntil(() => File.Exists(Path.Combine(_desktop, name + ".txt")) && !File.Exists(Path.Combine(PaddockFolder, name + ".txt")),
+                $"'{name}.txt' to move back to the desktop");
+        }
+
+        WaitUntil(() => !PaddockItems().Intersect(names).Any(), "both to leave the paddock");
+
+        // Explorer finishes its move in the background; then back in, for the steps that follow.
+        Thread.Sleep(1500);
+        DragTwoIconsIn();
+        WaitUntil(() => names.All(PaddockItems().Contains), "both to show in the paddock again");
+    }
+
+    private void ResizeFromCorner()
+    {
+        var before = PaddockRect;
+
+        // Inside the rounded corner: outside it the window is see-through.
+        Native.Drag(new Point(before.Left + 9, before.Bottom - 9), new Point(before.Left - 51, before.Bottom + 51));
+
+        var after = before;
+        WaitUntil(() =>
+            {
+                after = PaddockRect;
+                return Math.Abs(after.Left - (before.Left - 60)) <= 14 && Math.Abs(after.Bottom - (before.Bottom + 60)) <= 14;
+            },
+            "the bottom-left corner to follow the pointer", TimeSpan.FromSeconds(5), () => $"it went from {before} to {after}");
+
+        Check(after.Right == before.Right && after.Top == before.Top,
+            $"The opposite corner moved: from {before} to {after}.");
+
+        WaitUntil(() => PaddockSetting("width") is { } width
+                        && Math.Abs(double.Parse(width, System.Globalization.CultureInfo.InvariantCulture) - after.Width) <= 2,
+            "settings.json to record the new width", TimeSpan.FromSeconds(5), () => $"it says {PaddockSetting("width")}, the window is {after.Width} wide");
+        Screenshot("resized");
     }
 
     private void DragIconOut()
@@ -1124,7 +1342,7 @@ internal sealed class SmokeTest
     private AutomationElement? FindMenuItem(string name) => FindAppElement(name, ControlType.MenuItem);
 
     /// <summary>An on-screen element of Paddock's, in any of its windows (menus and popovers included).</summary>
-    private AutomationElement? FindAppElement(string name, ControlType type)
+    private AutomationElement? FindAppElement(string name, ControlType type, bool includeOffscreen = false)
     {
         var condition = new AndCondition(
             new PropertyCondition(AutomationElement.ControlTypeProperty, type),
@@ -1136,7 +1354,7 @@ internal sealed class SmokeTest
         foreach (AutomationElement window in windows)
         {
             var item = window.FindFirst(TreeScope.Descendants, condition);
-            if (item is not null && !item.Current.IsOffscreen)
+            if (item is not null && (includeOffscreen || !item.Current.IsOffscreen))
                 return item;
         }
 

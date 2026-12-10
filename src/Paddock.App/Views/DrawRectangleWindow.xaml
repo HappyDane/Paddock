@@ -27,7 +27,7 @@
                 VerticalAlignment="Bottom">
             <TextBlock x:Name="SizeText"
                        Foreground="#E5E5EA"
-                       FontFamily="Segoe UI Variable, Segoe UI"
+                       FontFamily="{StaticResource UiDisplayFont}"
                        FontSize="11" />
         </Border>
     </Border>

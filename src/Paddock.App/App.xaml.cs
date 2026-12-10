@@ -193,6 +193,10 @@ public partial class App : Application, ITrayCommands
         {
             if (System.Threading.EventWaitHandle.TryOpenExisting(ActivateEventName, out var running))
             {
+                // The user started *this* copy, so only it may come to the
+                // front: hand that on, or Settings opens behind their windows.
+                WindowStyles.LetAnotherProcessTakeForeground();
+
                 using (running)
                     running.Set();
             }

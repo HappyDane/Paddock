@@ -25,6 +25,13 @@ internal static partial class NativeMethods
     [LibraryImport("user32.dll")]
     internal static partial IntPtr GetShellWindow();
 
+    [LibraryImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool AllowSetForegroundWindow(uint processId);
+
+    /// <summary>For <see cref="AllowSetForegroundWindow"/>: any process may take the foreground.</summary>
+    internal const uint ASFW_ANY = 0xFFFFFFFF;
+
     [LibraryImport("user32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static partial bool IsWindow(IntPtr hWnd);

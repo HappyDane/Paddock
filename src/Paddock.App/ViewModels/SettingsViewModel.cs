@@ -8,7 +8,11 @@ using Paddock.Core.Services;
 namespace Paddock.App.ViewModels;
 
 /// <summary>One entry in a drop-down: the value settings.json stores, and what the user reads.</summary>
-public sealed record Choice(string Value, string Label);
+public sealed record Choice(string Value, string Label)
+{
+    /// <summary>What a screen reader calls the entry.</summary>
+    public override string ToString() => Label;
+}
 
 /// <summary>
 /// The Settings window. Every change takes effect — and is saved — straight

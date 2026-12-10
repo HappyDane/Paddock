@@ -147,6 +147,12 @@
                     <ItemsControl.ItemContainerStyle>
                         <Style TargetType="ContentPresenter">
                             <Setter Property="AutomationProperties.Name" Value="{Binding DisplayName}" />
+                            <Style.Triggers>
+                                <!-- So a screen reader can say which icons are selected. -->
+                                <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                    <Setter Property="AutomationProperties.ItemStatus" Value="Selected" />
+                                </DataTrigger>
+                            </Style.Triggers>
                         </Style>
                     </ItemsControl.ItemContainerStyle>
                     <ItemsControl.ItemsPanel>
@@ -333,7 +339,9 @@
                 <views:AppearancePanel />
             </Popup>
 
-            <!-- Resize from any edge or corner (not while locked). Tag names the edges a handle drags. -->
+            <!-- Resize from any edge or corner (not while locked). Tag names the edges a handle drags.
+                 The window is see-through outside the rounded corners, so a corner handle
+                 only catches the pointer on the paddock itself: hence their size. -->
             <Grid Visibility="{Binding ResizeHandleVisibility}">
                 <Border Style="{StaticResource ResizeHandle}" Tag="Left" Width="6" HorizontalAlignment="Left" Cursor="SizeWE" />
                 <Border Style="{StaticResource ResizeHandle}" Tag="Right" Width="6" HorizontalAlignment="Right" Cursor="SizeWE" />
@@ -341,9 +349,9 @@
                 <Grid Visibility="{Binding VerticalResizeVisibility}">
                     <Border Style="{StaticResource ResizeHandle}" Tag="Top" Height="5" VerticalAlignment="Top" Cursor="SizeNS" />
                     <Border Style="{StaticResource ResizeHandle}" Tag="Bottom" Height="6" VerticalAlignment="Bottom" Cursor="SizeNS" />
-                    <Border Style="{StaticResource ResizeHandle}" Tag="Left,Top" Width="14" Height="14" HorizontalAlignment="Left" VerticalAlignment="Top" Cursor="SizeNWSE" />
-                    <Border Style="{StaticResource ResizeHandle}" Tag="Right,Top" Width="14" Height="14" HorizontalAlignment="Right" VerticalAlignment="Top" Cursor="SizeNESW" />
-                    <Border Style="{StaticResource ResizeHandle}" Tag="Left,Bottom" Width="14" Height="14" HorizontalAlignment="Left" VerticalAlignment="Bottom" Cursor="SizeNESW" />
+                    <Border Style="{StaticResource ResizeHandle}" Tag="Left,Top" Width="18" Height="18" HorizontalAlignment="Left" VerticalAlignment="Top" Cursor="SizeNWSE" />
+                    <Border Style="{StaticResource ResizeHandle}" Tag="Right,Top" Width="18" Height="18" HorizontalAlignment="Right" VerticalAlignment="Top" Cursor="SizeNESW" />
+                    <Border Style="{StaticResource ResizeHandle}" Tag="Left,Bottom" Width="18" Height="18" HorizontalAlignment="Left" VerticalAlignment="Bottom" Cursor="SizeNESW" />
                     <Border Style="{StaticResource ResizeHandle}" Tag="Right,Bottom" Width="18" Height="18" HorizontalAlignment="Right" VerticalAlignment="Bottom" Cursor="SizeNWSE" />
                 </Grid>
             </Grid>

@@ -34,7 +34,7 @@
                 IsHitTestVisible="False">
             <TextBlock Text="Drag to draw a new paddock&#x2003;·&#x2003;Esc to cancel"
                        Foreground="#E5E5EA"
-                       FontFamily="Segoe UI Variable, Segoe UI"
+                       FontFamily="{StaticResource UiDisplayFont}"
                        FontSize="13"
                        FontWeight="Medium"
                        Padding="18,12" />

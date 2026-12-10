@@ -125,7 +125,8 @@ public sealed class HotkeyService : IDisposable
         if (modifiers.HasFlag(ModifierKeys.Shift)) parts.Add("Shift");
         if (modifiers.HasFlag(ModifierKeys.Windows)) parts.Add("Win");
 
-        parts.Add(key.ToString());
+        // The digit keys are "D1" to WPF; people write, and read, "1".
+        parts.Add(key is >= Key.D0 and <= Key.D9 ? ((int)(key - Key.D0)).ToString() : key.ToString());
 
         var text = string.Join("+", parts);
         return IsValid(text) ? text : null;
@@ -167,7 +168,18 @@ public sealed class HotkeyService : IDisposable
             }
         }
 
-        if (!Enum.TryParse<Key>(parts[^1], ignoreCase: true, out var key))
+        var keyName = parts[^1];
+
+        // "1" means the digit key — and a number is never the numeric value of a Key.
+        if (keyName.All(char.IsDigit))
+        {
+            if (keyName.Length != 1)
+                return false;
+
+            keyName = "D" + keyName;
+        }
+
+        if (!Enum.TryParse<Key>(keyName, ignoreCase: true, out var key))
             return false;
 
         virtualKey = (uint)KeyInterop.VirtualKeyFromKey(key);
