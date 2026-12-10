@@ -14,7 +14,8 @@ on:
         default: ""
 
 concurrency:
-  group: windows-${{ github.ref }}
+  # The workflow name keeps a release (which calls this) apart from a push to the same branch.
+  group: windows-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
