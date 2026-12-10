@@ -103,4 +103,68 @@ public static class WindowStyles
         if (NativeMethods.SetWindowRgn(windowHandle, region, true) == 0)
             NativeMethods.DeleteObject(region);
     }
+
+    /// <summary>
+    /// Moves and resizes a window in one step (physical pixels), leaving its
+    /// z-order and activation alone. Setting a WPF window's Left and Width
+    /// one after the other moves it twice, which shows as a wobble on the
+    /// far edge while a paddock is resized from its left or top.
+    /// </summary>
+    public static bool SetBounds(IntPtr windowHandle, int x, int y, int width, int height)
+    {
+        if (windowHandle == IntPtr.Zero || width <= 0 || height <= 0)
+            return false;
+
+        return NativeMethods.SetWindowPos(
+            windowHandle,
+            IntPtr.Zero,
+            x,
+            y,
+            width,
+            height,
+            NativeMethods.SWP_NOZORDER | NativeMethods.SWP_NOACTIVATE | NativeMethods.SWP_NOOWNERZORDER);
+    }
+
+    /// <summary>
+    /// Gives a window a dark (or the standard light) title bar, so a dark
+    /// dialog is not topped by a white strip. Does nothing on versions of
+    /// Windows without dark title bars.
+    /// </summary>
+    public static void UseDarkTitleBar(IntPtr windowHandle, bool dark)
+    {
+        if (windowHandle == IntPtr.Zero)
+            return;
+
+        try
+        {
+            var value = dark ? 1 : 0;
+
+            if (NativeMethods.DwmSetWindowAttribute(windowHandle, NativeMethods.DWMWA_USE_IMMERSIVE_DARK_MODE, ref value, sizeof(int)) != 0)
+                NativeMethods.DwmSetWindowAttribute(windowHandle, NativeMethods.DWMWA_USE_IMMERSIVE_DARK_MODE_OLD, ref value, sizeof(int));
+        }
+        catch (Exception ex) when (ex is EntryPointNotFoundException or DllNotFoundException)
+        {
+            // No compositor API: the title bar stays as Windows draws it.
+        }
+    }
+
+    /// <summary>
+    /// Asks Windows 11 to round a window's corners, as it does for its own
+    /// menus. Ignored on Windows 10, where the window stays square.
+    /// </summary>
+    public static void RoundCorners(IntPtr windowHandle)
+    {
+        if (windowHandle == IntPtr.Zero)
+            return;
+
+        try
+        {
+            var value = NativeMethods.DWMWCP_ROUND;
+            NativeMethods.DwmSetWindowAttribute(windowHandle, NativeMethods.DWMWA_WINDOW_CORNER_PREFERENCE, ref value, sizeof(int));
+        }
+        catch (Exception ex) when (ex is EntryPointNotFoundException or DllNotFoundException)
+        {
+            // Not available: square corners.
+        }
+    }
 }
