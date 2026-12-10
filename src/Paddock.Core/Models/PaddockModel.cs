@@ -4,7 +4,7 @@ public class PaddockModel
 {
     public string Id { get; set; } = Guid.NewGuid().ToString("N")[..8];
     public string Title { get; set; } = "New Paddock";
-    public TitleVisibility TitleVisibility { get; set; } = TitleVisibility.Hover;
+    public TitleVisibility TitleVisibility { get; set; } = TitleVisibility.Always;
     public double X { get; set; }
     public double Y { get; set; }
     public double Width { get; set; } = 300;
@@ -21,7 +21,10 @@ public class PaddockModel
 public enum TitleVisibility
 {
     Always,
+
+    /// <summary>Shown while the pointer is over the paddock (or it is being renamed).</summary>
     Hover,
+
     Hidden
 }
 

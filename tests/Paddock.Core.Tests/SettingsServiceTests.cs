@@ -27,7 +27,7 @@ public class SettingsServiceTests : IDisposable
     {
         var service = new SettingsService(GetTempSettingsPath());
 
-        Assert.Equal(1, service.Settings.Version);
+        Assert.Equal(Paddock.Core.Models.AppSettings.CurrentVersion, service.Settings.Version);
         Assert.Equal("dark", service.Settings.GlobalTheme);
         Assert.Equal("default", service.Settings.ActiveCorral);
         Assert.True(service.Settings.QuickHideEnabled);
@@ -68,7 +68,7 @@ public class SettingsServiceTests : IDisposable
 
         var service = new SettingsService(path);
 
-        Assert.Equal(1, service.Settings.Version);
+        Assert.Equal(Paddock.Core.Models.AppSettings.CurrentVersion, service.Settings.Version);
         Assert.Equal("dark", service.Settings.GlobalTheme);
     }
 
@@ -90,5 +90,84 @@ public class SettingsServiceTests : IDisposable
         Assert.Contains("\"hidden\"", json);
         Assert.Contains("\"dateModified\"", json);
         Assert.DoesNotContain("\"titleVisibility\": 2", json);
+    }
+
+    [Fact]
+    public void Version1_File_KeepsTitlesVisible_AndSkipsTheWelcome()
+    {
+        // "hover" was stored by version 1 but never acted on: titles always showed.
+        var path = GetTempSettingsPath();
+        File.WriteAllText(path, """
+            {
+              "version": 1,
+              "corrals": {
+                "default": {
+                  "name": "default",
+                  "paddocks": [
+                    { "id": "aaaa1111", "title": "One", "titleVisibility": "hover" },
+                    { "id": "bbbb2222", "title": "Two", "titleVisibility": "hidden" }
+                  ]
+                }
+              }
+            }
+            """);
+
+        var service = new SettingsService(path);
+        var paddocks = service.GetActiveCorral().Paddocks;
+
+        Assert.Equal(Paddock.Core.Models.AppSettings.CurrentVersion, service.Settings.Version);
+        Assert.Equal(Paddock.Core.Models.TitleVisibility.Always, paddocks[0].TitleVisibility);
+        Assert.Equal(Paddock.Core.Models.TitleVisibility.Hidden, paddocks[1].TitleVisibility);
+        Assert.True(service.Settings.WelcomeShown);
+    }
+
+    [Fact]
+    public void CurrentVersion_File_KeepsHoverTitles()
+    {
+        var path = GetTempSettingsPath();
+        File.WriteAllText(path, """
+            {
+              "version": 2,
+              "corrals": {
+                "default": {
+                  "name": "default",
+                  "paddocks": [ { "id": "aaaa1111", "title": "One", "titleVisibility": "hover" } ]
+                }
+              }
+            }
+            """);
+
+        var service = new SettingsService(path);
+
+        Assert.Equal(Paddock.Core.Models.TitleVisibility.Hover, service.GetActiveCorral().Paddocks[0].TitleVisibility);
+        Assert.False(service.Settings.WelcomeShown);
+    }
+
+    [Fact]
+    public void File_WithoutAVersion_IsTreatedAsTheOldest()
+    {
+        var path = GetTempSettingsPath();
+        File.WriteAllText(path, """
+            {
+              "corrals": {
+                "default": {
+                  "name": "default",
+                  "paddocks": [ { "id": "aaaa1111", "title": "One", "titleVisibility": "hover" } ]
+                }
+              }
+            }
+            """);
+
+        var service = new SettingsService(path);
+
+        Assert.Equal(Paddock.Core.Models.AppSettings.CurrentVersion, service.Settings.Version);
+        Assert.Equal(Paddock.Core.Models.TitleVisibility.Always, service.GetActiveCorral().Paddocks[0].TitleVisibility);
+        Assert.True(service.Settings.WelcomeShown);
+    }
+
+    [Fact]
+    public void New_Paddocks_ShowTheirTitle()
+    {
+        Assert.Equal(Paddock.Core.Models.TitleVisibility.Always, new Paddock.Core.Models.PaddockModel().TitleVisibility);
     }
 }
