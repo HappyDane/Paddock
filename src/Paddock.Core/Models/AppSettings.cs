@@ -2,9 +2,20 @@ namespace Paddock.Core.Models;
 
 public class AppSettings
 {
-    public int Version { get; set; } = 1;
+    /// <summary>
+    /// The settings.json schema this build writes. Older files are brought up
+    /// to date when they are read (see <c>SettingsService</c>).
+    /// </summary>
+    public const int CurrentVersion = 2;
+
+    public int Version { get; set; } = CurrentVersion;
     public bool StartWithWindows { get; set; } = true;
+
+    /// <summary>"dark", "light", or "system" to follow the Windows app theme.</summary>
     public string GlobalTheme { get; set; } = "dark";
+
+    /// <summary>The welcome guide has been shown (or was not needed): never show it unasked again.</summary>
+    public bool WelcomeShown { get; set; }
     public bool QuickHideEnabled { get; set; } = true;
     public string QuickHideHotkey { get; set; } = "Ctrl+F12";
 
@@ -29,6 +40,12 @@ public class AppSettings
 
     /// <summary>New paddocks start as frosted glass.</summary>
     public bool DefaultFrostedGlass { get; set; }
+
+    /// <summary>
+    /// How a rolled-up paddock opens: "click" (double-click its title) or
+    /// "hover" (it also opens while the pointer rests on it, and closes again
+    /// when the pointer leaves).
+    /// </summary>
     public string RollUpExpandMode { get; set; } = "click";
     public string ActiveCorral { get; set; } = "default";
     public Dictionary<string, CorralModel> Corrals { get; set; } = new()

@@ -18,3 +18,14 @@ public readonly record struct LayoutBounds(double Left, double Top, double Width
     public static LayoutBounds FromSize(double width, double height)
         => new(0, 0, width, height);
 }
+
+/// <summary>Which edges of a paddock a resize is dragging.</summary>
+[Flags]
+public enum ResizeEdges
+{
+    None = 0,
+    Left = 1,
+    Top = 2,
+    Right = 4,
+    Bottom = 8,
+}

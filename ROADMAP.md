@@ -15,20 +15,21 @@ The foundation. Everything needed to replace a cluttered desktop with organized 
 - [x] One window per paddock, so empty desktop space still belongs to the shell
 - [x] Draw-to-create paddock (tray → New Paddock, drag a rectangle, Esc cancels)
 - [x] Paddock drag-to-move with per-monitor edge and neighbour snapping
-- [x] Resize from the bottom-right grip, clamped to the monitor
+- [x] Resize from any edge or corner, with snapping, clamped to the monitor
 - [x] Icons really leave the desktop: files move into the paddock's own folder
 - [x] Icon drag in / out / between paddocks, plus "Fill from Desktop" by category
 - [x] Restore-everything escape hatch (tray → Restore All Icons to Desktop)
 - [x] Reconciliation on startup and on external changes (FileSystemWatcher)
 - [x] Sort icons by name, date, type, size — persisted per paddock
 - [x] Zone title visibility toggle (always / hover / hidden) + inline rename
-- [x] Roll-up (collapse to title bar), persisted
+- [x] Roll-up (collapse to title bar), persisted; optionally opens on hover
+- [x] Icon selection and keyboard: Ctrl/Shift/Ctrl+A, arrow keys, Enter, F2; drag a selection out
 - [x] Per-paddock transparency and colour (panel only — labels stay crisp)
 - [x] Quick Hide via global hotkey and tray, with per-zone exclusion
 - [x] Shell context menu on right-click icon
 - [x] Resolution / monitor change handling (clamp per monitor)
 - [x] Run-on-startup registry integration
-- [x] Layout snapshots (corrals) — save/restore/switch/export/import
+- [x] Layout snapshots (corrals) in the settings format and Core (`ProfileManager`) — no UI yet
 - [x] Background icon loading, batched settings writes, cached monitor geometry
 - [x] Single-instance guard, crash logging to %AppData%/Paddock/paddock.log
 - [x] Corrupt settings.json is preserved rather than silently discarded
@@ -37,6 +38,8 @@ The foundation. Everything needed to replace a cluttered desktop with organized 
 - [x] Windows CI: downloadable single-file exe + end-to-end desktop smoke test
 - [x] Right-drag on empty desktop to draw a paddock, with a "Create paddock here" menu
 - [x] Collect the icons that were sitting underneath a newly drawn paddock
+- [x] Themed Settings (live-applying, hotkey recorder), Quick Guide, dialogs and tray menu; "Match Windows" theme
+- [x] App icon, one version number, tag-driven GitHub releases with a changelog
 
 ### TODO
 - [ ] Multi-select inside a paddock (drag, launch and delete several at once)

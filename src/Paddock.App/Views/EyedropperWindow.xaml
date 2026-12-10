@@ -56,7 +56,7 @@
             <Border x:Name="HintPanel" Background="#E01C1C1E" CornerRadius="10">
                 <TextBlock Text="Click to pick a colour&#x2003;·&#x2003;arrow keys to fine-tune&#x2003;·&#x2003;Esc to cancel"
                            Foreground="#E5E5EA"
-                           FontFamily="Segoe UI Variable, Segoe UI"
+                           FontFamily="{StaticResource UiDisplayFont}"
                            FontSize="13"
                            FontWeight="Medium"
                            Padding="18,12" />

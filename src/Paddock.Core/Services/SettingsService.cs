@@ -69,7 +69,15 @@ public class SettingsService
             var loaded = JsonSerializer.Deserialize<AppSettings>(json, JsonOptions);
 
             if (loaded is not null)
+            {
+                // A file that does not say which version wrote it predates
+                // versioning (or was written by hand): treat it as the oldest.
+                if (!HasVersion(json))
+                    loaded.Version = 1;
+
+                Migrate(loaded);
                 return loaded;
+            }
 
             Log.Warn($"settings.json deserialized to null; starting from defaults ({_settingsPath}).");
         }
@@ -82,6 +90,41 @@ public class SettingsService
         // it can be inspected or recovered by hand.
         PreserveUnreadableSettings();
         return new AppSettings();
+    }
+
+    private static bool HasVersion(string json)
+    {
+        using var document = JsonDocument.Parse(json);
+        return document.RootElement.ValueKind == JsonValueKind.Object
+            && document.RootElement.EnumerateObject().Any(p => p.Name.Equals("version", StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    /// Brings settings written by an older Paddock up to date. The file itself
+    /// is only rewritten the next time something is saved.
+    /// </summary>
+    private static void Migrate(AppSettings settings)
+    {
+        if (settings.Version >= AppSettings.CurrentVersion)
+            return;
+
+        if (settings.Version < 2)
+        {
+            // Before version 2 "show the title on hover" was stored (it was
+            // even the default) but never acted on: every title was always
+            // visible. Now that hover works, keep those paddocks looking the
+            // way they always have, and keep the welcome guide for new users.
+            foreach (var paddock in settings.Corrals.Values.SelectMany(corral => corral.Paddocks))
+            {
+                if (paddock.TitleVisibility == TitleVisibility.Hover)
+                    paddock.TitleVisibility = TitleVisibility.Always;
+            }
+
+            settings.WelcomeShown = true;
+        }
+
+        Log.Info($"settings.json upgraded from version {settings.Version} to {AppSettings.CurrentVersion}.");
+        settings.Version = AppSettings.CurrentVersion;
     }
 
     private void PreserveUnreadableSettings()

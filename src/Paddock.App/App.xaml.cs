@@ -1,18 +1,22 @@
-using System.Drawing;
-using System.Drawing.Drawing2D;
 using System.Windows;
+using Microsoft.Win32;
 using Paddock.App.Services;
 using Paddock.Core.Services;
 using Paddock.Shell;
 
 namespace Paddock.App;
 
-public partial class App : Application
+public partial class App : Application, ITrayCommands
 {
     /// <summary>Per-user name, so Paddock still runs once per session on a shared machine.</summary>
     private const string SingleInstanceMutexName = @"Local\Paddock.SingleInstance";
 
-    private System.Windows.Forms.NotifyIcon? _trayIcon;
+    /// <summary>Set by a second copy of Paddock, to tell the running one "the user asked for you".</summary>
+    private const string ActivateEventName = @"Local\Paddock.Activate";
+
+    private TrayIcon? _tray;
+    private System.Threading.EventWaitHandle? _activateEvent;
+    private System.Threading.RegisteredWaitHandle? _activateWait;
 
     /// <summary>The heartbeat and the crash watchdog that keep Paddock running.</summary>
     private Supervision? _supervision;
@@ -27,6 +31,28 @@ public partial class App : Application
     public IconExtractor IconExtractor { get; private set; } = null!;
     public ShellHookService ShellHookService { get; private set; } = null!;
     public StartupManager StartupManager { get; private set; } = null!;
+
+    /// <summary>Whether the dark theme is showing — as chosen, or as Windows is set when following it.</summary>
+    internal bool IsDarkTheme { get; private set; } = true;
+
+    /// <summary>The theme was switched: windows with a title bar re-colour it.</summary>
+    internal event Action? ThemeChanged;
+
+    /// <summary>
+    /// The quick-hide hotkey is registered and working. False when it is
+    /// turned off, or when another program already owns the combination.
+    /// </summary>
+    internal bool HotkeyActive { get; private set; }
+
+    /// <summary>What this build calls itself: "1.2.0".</summary>
+    internal static string VersionText
+    {
+        get
+        {
+            var version = typeof(App).Assembly.GetName().Version;
+            return version is null ? "?" : $"{version.Major}.{version.Minor}.{version.Build}";
+        }
+    }
 
     /// <summary>Owns the live paddock windows.</summary>
     internal PaddockHost? Host { get; private set; }
@@ -47,16 +73,20 @@ public partial class App : Application
         // The watchdog, --restore-all and the elevated helper never get here:
         // Program.Main runs those before WPF loads.
         InstallCrashHandlers();
-        Log.Info($"Paddock starting (v{typeof(App).Assembly.GetName().Version}).");
+        Log.Info($"Paddock starting (v{VersionText}).");
 
         if (!ClaimSingleInstance())
         {
             // A second copy would draw a duplicate set of paddocks and fight the
-            // first one over settings.json.
-            Log.Info("Another instance is already running — exiting.");
+            // first one over settings.json. Starting Paddock again is still a
+            // request to see it, so pass that on to the copy that is running.
+            Log.Info("Another instance is already running — asking it to show itself, and exiting.");
+            SignalRunningInstance();
             Shutdown();
             return;
         }
+
+        ListenForSecondLaunch();
 
         // From here on, a crash or a freeze brings Paddock back: while it is
         // not running, the icons in paddocks are not on the desktop.
@@ -74,6 +104,7 @@ public partial class App : Application
         StartupManager = new StartupManager();
 
         ApplyTheme(Settings.Settings.GlobalTheme);
+        SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
 
         // Sync the startup registry entry with the persisted setting
         StartupManager.SetStartupEnabled(Settings.Settings.StartWithWindows);
@@ -81,7 +112,7 @@ public partial class App : Application
         // Save layout when Windows is shutting down or the user logs off
         SessionEnding += (_, _) => PaddockManager.SaveLayout();
 
-        InitializeTrayIcon();
+        _tray = new TrayIcon(this, IsDarkTheme);
 
         if (restarts > 0)
         {
@@ -100,10 +131,95 @@ public partial class App : Application
         AutoOrganize = new AutoOrganizeController(this);
         AutoOrganize.Refresh();
 
-        InitializeHotkeys();
+        ConfigureHotkey();
 
-        if (Host.PaddockCount == 0)
+        Welcome(restarted: restarts > 0);
+    }
+
+    /// <summary>
+    /// With no paddocks there is nothing on screen at all. The first time,
+    /// say hello and show how Paddock is used; after that, a short note from
+    /// the tray is enough to say it is running.
+    /// </summary>
+    private void Welcome(bool restarted)
+    {
+        var settings = Settings.Settings;
+        var hasPaddocks = Host is { PaddockCount: > 0 };
+
+        if (!settings.WelcomeShown)
+        {
+            settings.WelcomeShown = true;
+            Settings.Save();
+
+            // Someone who already has paddocks knows what they are for.
+            if (!hasPaddocks && !restarted)
+            {
+                Views.WelcomeWindow.ShowGuide(firstRun: true);
+                return;
+            }
+        }
+
+        if (!hasPaddocks && !restarted)
             ShowNoPaddocksHint();
+    }
+
+    /// <summary>Lets a second launch of Paddock.exe reach this one (see <see cref="OnSecondLaunch"/>).</summary>
+    private void ListenForSecondLaunch()
+    {
+        try
+        {
+            _activateEvent = new System.Threading.EventWaitHandle(
+                initialState: false,
+                System.Threading.EventResetMode.AutoReset,
+                ActivateEventName);
+
+            _activateWait = System.Threading.ThreadPool.RegisterWaitForSingleObject(
+                _activateEvent,
+                (_, _) => Dispatcher.BeginInvoke(OnSecondLaunch),
+                state: null,
+                millisecondsTimeOutInterval: -1,
+                executeOnlyOnce: false);
+        }
+        catch (Exception ex)
+        {
+            // Not essential: a second launch then simply does nothing, as before.
+            Log.Warn($"Could not listen for a second launch: {ex.Message}");
+        }
+    }
+
+    private static void SignalRunningInstance()
+    {
+        try
+        {
+            if (System.Threading.EventWaitHandle.TryOpenExisting(ActivateEventName, out var running))
+            {
+                // The user started *this* copy, so only it may come to the
+                // front: hand that on, or Settings opens behind their windows.
+                WindowStyles.LetAnotherProcessTakeForeground();
+
+                using (running)
+                    running.Set();
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Warn($"Could not reach the running Paddock: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// The user started Paddock while it was already running — most likely
+    /// because nothing visible happened the first time. Show them something:
+    /// their paddocks if those were hidden, and the Settings window.
+    /// </summary>
+    private void OnSecondLaunch()
+    {
+        Log.Info("Paddock was started again while running: showing Settings.");
+
+        if (Host is { PaddocksHidden: true } host)
+            host.SetPaddocksVisible(true);
+
+        OpenSettings();
     }
 
     /// <summary>
@@ -162,86 +278,119 @@ public partial class App : Application
     /// <summary>
     /// Swaps the active theme dictionary. Called at startup and whenever the
     /// setting changes, so the choice in Settings actually takes effect.
+    /// "system" follows the Windows setting for apps, also while Paddock runs.
     /// </summary>
     internal void ApplyTheme(string theme)
     {
-        var path = string.Equals(theme, "light", StringComparison.OrdinalIgnoreCase)
-            ? "Resources/Themes/Light.xaml"
-            : "Resources/Themes/Dark.xaml";
-
+        var dark = IsDark(theme);
+        var path = dark ? "Resources/Themes/Dark.xaml" : "Resources/Themes/Light.xaml";
         var dictionary = new ResourceDictionary { Source = new Uri(path, UriKind.Relative) };
 
-        // The theme supplies colours; Controls.xaml (menus, tooltips) uses them
-        // and must stay merged whichever theme is active.
+        // The theme supplies colours; Controls.xaml (menus, tooltips, the
+        // controls in Paddock's windows) uses them and must stay merged
+        // whichever theme is active.
         Resources.MergedDictionaries.Clear();
         Resources.MergedDictionaries.Add(dictionary);
         Resources.MergedDictionaries.Add(new ResourceDictionary
         {
             Source = new Uri("Resources/Controls.xaml", UriKind.Relative),
         });
+
+        IsDarkTheme = dark;
+        _tray?.ApplyTheme(dark);
+        ThemeChanged?.Invoke();
+    }
+
+    private static bool IsFollowingSystem(string theme)
+        => string.Equals(theme, "system", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsDark(string theme)
+    {
+        if (IsFollowingSystem(theme))
+            return !SystemTheme.AppsUseLightTheme();
+
+        return !string.Equals(theme, "light", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Windows was switched between light and dark: follow it, if that is the setting.</summary>
+    private void OnUserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
+    {
+        if (e.Category != UserPreferenceCategory.General)
+            return;
+
+        Dispatcher.BeginInvoke(() =>
+        {
+            var theme = Settings.Settings.GlobalTheme;
+
+            if (IsFollowingSystem(theme) && IsDark(theme) != IsDarkTheme)
+                ApplyTheme(theme);
+        });
     }
 
     /// <summary>A short notice from the tray icon.</summary>
-    internal void Notify(string title, string text)
-        => _trayIcon?.ShowBalloonTip(7000, title, text, System.Windows.Forms.ToolTipIcon.Info);
+    internal void Notify(string title, string text) => _tray?.Notify(title, text);
 
     /// <summary>
     /// With no paddocks there is nothing on screen at all, so point the user at
-    /// the tray menu rather than leaving them wondering whether it started.
+    /// how to make one rather than leaving them wondering whether it started.
     /// </summary>
     private void ShowNoPaddocksHint()
-    {
-        _trayIcon?.ShowBalloonTip(
-            7000,
+        => Notify(
             "Paddock is running",
             Settings.Settings.DrawOnDesktop
                 ? "Hold the right mouse button on an empty part of the desktop and drag out an area."
-                : "Right-click the tray icon and choose \"New Paddock...\", then drag an area on the desktop.",
-            System.Windows.Forms.ToolTipIcon.Info);
-    }
-
-    private void InitializeTrayIcon()
-    {
-        _trayIcon = new System.Windows.Forms.NotifyIcon
-        {
-            Visible = true,
-            Text = "Paddock - Desktop Organizer",
-            Icon = CreateTrayIcon(),
-        };
-
-        var menu = new System.Windows.Forms.ContextMenuStrip();
-        menu.Items.Add("New Paddock...", null, (_, _) => CreateNewPaddock());
-        menu.Items.Add("Show/Hide Paddocks", null, (_, _) => TogglePaddocks());
-        menu.Items.Add("-");
-        menu.Items.Add("Restore All Icons to Desktop", null, (_, _) => RestoreAllIcons());
-        menu.Items.Add("Auto-Organize...", null, (_, _) => Views.AutoOrganizeWindow.ShowFor(null));
-        menu.Items.Add("Settings", null, (_, _) => OpenSettings());
-        menu.Items.Add("Open Icons Folder", null, (_, _) => OpenFolder(IconStore.StoreRoot));
-        menu.Items.Add("Open Settings Folder", null, (_, _) => OpenFolder(AppPaths.DataFolder));
-        menu.Items.Add("-");
-        menu.Items.Add("Exit", null, (_, _) => ExitApplication());
-
-        _trayIcon.ContextMenuStrip = menu;
-        _trayIcon.DoubleClick += (_, _) => TogglePaddocks();
-    }
+                : "Right-click this icon and choose \"New Paddock…\", then drag an area on the desktop.");
 
     /// <summary>
-    /// Registers the quick-hide hotkey. Paddocks live behind other windows and
-    /// pass clicks straight through to the desktop, so a keyboard shortcut (and
-    /// the tray icon) is how you toggle them.
+    /// Registers the quick-hide hotkey as Settings say — or lets go of it.
+    /// Paddocks live behind other windows, so a keyboard shortcut (with the
+    /// tray icon and a double-click on the desktop) is how you toggle them.
+    /// Returns false when the hotkey is wanted but could not be had.
     /// </summary>
-    private void InitializeHotkeys()
+    internal bool ConfigureHotkey()
     {
-        if (!Settings.Settings.QuickHideEnabled)
-            return;
+        var settings = Settings.Settings;
 
-        _hotkeys = new HotkeyService();
+        _hotkeys ??= new HotkeyService();
+        _hotkeys.UnregisterAll();
+        HotkeyActive = false;
 
-        if (!_hotkeys.Register(Settings.Settings.QuickHideHotkey, TogglePaddocks))
-        {
-            Log.Warn($"Quick-hide hotkey '{Settings.Settings.QuickHideHotkey}' could not be registered.");
-        }
+        if (!settings.QuickHideEnabled)
+            return true;
+
+        HotkeyActive = _hotkeys.Register(settings.QuickHideHotkey, TogglePaddocks);
+
+        if (!HotkeyActive)
+            Log.Warn($"Quick-hide hotkey '{settings.QuickHideHotkey}' could not be registered.");
+
+        return HotkeyActive;
     }
+
+    // --- Tray menu commands ---
+
+    void ITrayCommands.NewPaddock() => CreateNewPaddock();
+
+    void ITrayCommands.TogglePaddocks() => TogglePaddocks();
+
+    bool ITrayCommands.PaddocksHidden => Host is { PaddocksHidden: true };
+
+    string? ITrayCommands.ToggleHotkey => HotkeyActive ? Settings.Settings.QuickHideHotkey : null;
+
+    void ITrayCommands.OpenAutoOrganize() => Views.AutoOrganizeWindow.ShowFor(null);
+
+    void ITrayCommands.RestoreAllIcons() => RestoreAllIcons();
+
+    void ITrayCommands.OpenSettings() => OpenSettings();
+
+    void ITrayCommands.OpenQuickGuide() => Views.WelcomeWindow.ShowGuide(firstRun: false);
+
+    void ITrayCommands.OpenIconsFolder() => OpenInShell(IconStore.StoreRoot);
+
+    void ITrayCommands.OpenDataFolder() => OpenInShell(AppPaths.DataFolder);
+
+    void ITrayCommands.OpenLog() => OpenInShell(AppPaths.LogFile);
+
+    void ITrayCommands.Exit() => ExitApplication();
 
     private void CreateNewPaddock() => Host?.CreatePaddockInteractive();
 
@@ -263,50 +412,53 @@ public partial class App : Application
         if (Host is null)
             return;
 
-        var answer = MessageBox.Show(
-            "Move every item out of your paddocks and back onto the desktop?\n\n" +
-            "The paddocks themselves stay where they are.",
-            "Paddock",
-            MessageBoxButton.OKCancel,
-            MessageBoxImage.Question);
+        var held = PaddockManager.GetPaddocks().Sum(p => p.Icons.Count);
 
-        if (answer != MessageBoxResult.OK)
+        if (held == 0)
+        {
+            Views.MessageDialog.Inform("Nothing to restore", "Your paddocks are empty: every icon is already on the desktop.");
+            return;
+        }
+
+        var confirmed = Views.MessageDialog.Confirm(
+            held == 1 ? "Put the icon in your paddocks back on the desktop?" : $"Put all {held} icons back on the desktop?",
+            "Every paddock is emptied. The paddocks themselves stay where they are.",
+            confirm: "Restore");
+
+        if (!confirmed)
             return;
 
         var restored = Host.RestoreAllIconsToDesktop();
+        Log.Info($"Restore All: put {restored} icon(s) back on the desktop.");
 
-        MessageBox.Show(
-            restored == 0
-                ? "There was nothing to restore."
-                : $"Moved {restored} item(s) back to the desktop.",
-            "Paddock",
-            MessageBoxButton.OK,
-            MessageBoxImage.Information);
+        if (restored < held)
+        {
+            Views.MessageDialog.Inform(
+                $"{restored} of {held} icons are back on the desktop",
+                "The rest could not be moved — a file may be open in another program. They are still in their paddocks; try again in a moment.");
+        }
     }
 
-    private void OpenSettings()
-    {
-        var settings = new Views.SettingsWindow();
-        settings.ShowDialog();
-    }
+    internal void OpenSettings() => Views.SettingsWindow.ShowOrActivate();
 
     /// <summary>
-    /// Opens a folder in Explorer: Paddock's icon store (where paddocked icons
-    /// really are) or the one holding settings.json and paddock.log.
+    /// Opens a folder or file with whatever Windows opens it with: Paddock's
+    /// icon store (where paddocked icons really are), the folder holding
+    /// settings.json, or the log.
     /// </summary>
-    private static void OpenFolder(string folder)
+    private static void OpenInShell(string path)
     {
         try
         {
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
             {
-                FileName = folder,
+                FileName = path,
                 UseShellExecute = true
             });
         }
         catch (Exception ex)
         {
-            Log.Error($"Could not open '{folder}'.", ex);
+            Log.Error($"Could not open '{path}'.", ex);
         }
     }
 
@@ -341,58 +493,16 @@ public partial class App : Application
         Shutdown();
     }
 
-    /// <summary>
-    /// Generates a 32x32 tray icon at runtime — a stylised fence/paddock glyph
-    /// so the app is recognisable in the system tray without shipping a separate .ico.
-    /// </summary>
-    private static Icon CreateTrayIcon()
-    {
-        const int size = 32;
-        using var bmp = new Bitmap(size, size);
-        using var g = Graphics.FromImage(bmp);
-        g.SmoothingMode = SmoothingMode.AntiAlias;
-        g.Clear(Color.Transparent);
-
-        // Rounded-rect background (#0A84FF accent blue)
-        using var bgBrush = new SolidBrush(Color.FromArgb(10, 132, 255));
-        using var bgPath = RoundedRect(new Rectangle(0, 0, size, size), 7);
-        g.FillPath(bgBrush, bgPath);
-
-        // Draw three vertical fence posts
-        using var postPen = new Pen(Color.White, 2.4f) { StartCap = LineCap.Round, EndCap = LineCap.Round };
-        int[] postXs = [9, 16, 23];
-        foreach (int px in postXs)
-        {
-            g.DrawLine(postPen, px, 8, px, 24);
-        }
-
-        // Draw two horizontal rails
-        using var railPen = new Pen(Color.FromArgb(200, 255, 255, 255), 1.8f) { StartCap = LineCap.Round, EndCap = LineCap.Round };
-        g.DrawLine(railPen, 6, 13, 26, 13);
-        g.DrawLine(railPen, 6, 19, 26, 19);
-
-        // The HICON behind this is owned by the process for its whole lifetime.
-        return Icon.FromHandle(bmp.GetHicon());
-    }
-
-    private static GraphicsPath RoundedRect(Rectangle bounds, int radius)
-    {
-        var path = new GraphicsPath();
-        int d = radius * 2;
-        path.AddArc(bounds.Left, bounds.Top, d, d, 180, 90);
-        path.AddArc(bounds.Right - d, bounds.Top, d, d, 270, 90);
-        path.AddArc(bounds.Right - d, bounds.Bottom - d, d, d, 0, 90);
-        path.AddArc(bounds.Left, bounds.Bottom - d, d, d, 90, 90);
-        path.CloseFigure();
-        return path;
-    }
-
     protected override void OnExit(ExitEventArgs e)
     {
         // First of all: whatever happens on the way out, this is not a crash.
         _supervision?.ExitingOnPurpose();
 
         PaddockManager?.SaveLayout();
+
+        SystemEvents.UserPreferenceChanged -= OnUserPreferenceChanged;
+        _activateWait?.Unregister(null);
+        _activateEvent?.Dispose();
 
         _hotkeys?.Dispose();
         _gestures?.Dispose();
@@ -413,11 +523,7 @@ public partial class App : Application
         Log.Info("Paddock exited.");
         _supervision?.Dispose();
 
-        if (_trayIcon is not null)
-        {
-            _trayIcon.Visible = false;
-            _trayIcon.Dispose();
-        }
+        _tray?.Dispose();
 
         base.OnExit(e);
     }

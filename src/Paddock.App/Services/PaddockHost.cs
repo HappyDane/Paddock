@@ -81,6 +81,9 @@ internal sealed class PaddockHost : IDisposable
 
     internal int PaddockCount => _windows.Count;
 
+    /// <summary>Quick Hide is on: paddocks (bar those marked to stay) are off screen.</summary>
+    internal bool PaddocksHidden => _paddocksHidden;
+
     /// <summary>Restores the saved layout and starts watching the environment.</summary>
     internal void Start()
     {

@@ -71,6 +71,130 @@ public class LayoutEngine
     }
 
     /// <summary>
+    /// Works out a paddock's rectangle while one or more of its edges are
+    /// dragged. The dragged edges follow the pointer by (<paramref name="dx"/>,
+    /// <paramref name="dy"/>) from where the drag <paramref name="start"/>ed;
+    /// the others stay put. A dragged edge never leaves
+    /// <paramref name="bounds"/> (the monitor's work area) and never comes
+    /// closer to the opposite edge than the minimum size.
+    ///
+    /// With <paramref name="snap"/>, a dragged edge that comes near the work
+    /// area's edge or a neighbour's edge settles on it: at the spacing gap from
+    /// the work area and from a neighbour it would touch, and flush with a
+    /// neighbour's matching edge, so paddocks are easy to line up.
+    /// </summary>
+    public LayoutBounds Resize(
+        LayoutBounds start,
+        ResizeEdges edges,
+        double dx,
+        double dy,
+        LayoutBounds bounds,
+        IEnumerable<LayoutBounds>? neighbours = null,
+        double spacingGap = 0,
+        bool snap = true,
+        double minWidth = MinPaddockWidth,
+        double minHeight = MinPaddockHeight)
+    {
+        var left = start.Left;
+        var top = start.Top;
+        var right = start.Right;
+        var bottom = start.Bottom;
+
+        var others = snap && neighbours is not null ? neighbours.ToList() : [];
+
+        if (edges.HasFlag(ResizeEdges.Left))
+        {
+            left += dx;
+
+            if (snap)
+            {
+                var stops = new List<double> { bounds.Left + spacingGap };
+                stops.AddRange(others.Select(other => other.Left));
+                stops.AddRange(others.Where(o => OverlapsVertically(o, top, bottom)).Select(other => other.Right + spacingGap));
+
+                left = SnapTo(left, stops);
+            }
+
+            left = Math.Clamp(left, Math.Min(bounds.Left, right - minWidth), right - minWidth);
+        }
+        else if (edges.HasFlag(ResizeEdges.Right))
+        {
+            right += dx;
+
+            if (snap)
+            {
+                var stops = new List<double> { bounds.Right - spacingGap };
+                stops.AddRange(others.Select(other => other.Right));
+                stops.AddRange(others.Where(o => OverlapsVertically(o, top, bottom)).Select(other => other.Left - spacingGap));
+
+                right = SnapTo(right, stops);
+            }
+
+            right = Math.Clamp(right, left + minWidth, Math.Max(bounds.Right, left + minWidth));
+        }
+
+        if (edges.HasFlag(ResizeEdges.Top))
+        {
+            top += dy;
+
+            if (snap)
+            {
+                var stops = new List<double> { bounds.Top + spacingGap };
+                stops.AddRange(others.Select(other => other.Top));
+                stops.AddRange(others.Where(o => OverlapsHorizontally(o, left, right)).Select(other => other.Bottom + spacingGap));
+
+                top = SnapTo(top, stops);
+            }
+
+            top = Math.Clamp(top, Math.Min(bounds.Top, bottom - minHeight), bottom - minHeight);
+        }
+        else if (edges.HasFlag(ResizeEdges.Bottom))
+        {
+            bottom += dy;
+
+            if (snap)
+            {
+                var stops = new List<double> { bounds.Bottom - spacingGap };
+                stops.AddRange(others.Select(other => other.Bottom));
+                stops.AddRange(others.Where(o => OverlapsHorizontally(o, left, right)).Select(other => other.Top - spacingGap));
+
+                bottom = SnapTo(bottom, stops);
+            }
+
+            bottom = Math.Clamp(bottom, top + minHeight, Math.Max(bounds.Bottom, top + minHeight));
+        }
+
+        return new LayoutBounds(left, top, right - left, bottom - top);
+    }
+
+    /// <summary>The nearest stop within snapping distance, or the value itself.</summary>
+    private static double SnapTo(double value, IEnumerable<double> stops)
+    {
+        var best = value;
+        var bestDistance = SnapDistance;
+
+        foreach (var stop in stops)
+        {
+            var distance = Math.Abs(value - stop);
+            if (distance < bestDistance)
+            {
+                best = stop;
+                bestDistance = distance;
+            }
+        }
+
+        return best;
+    }
+
+    // An edge lines up with any neighbour's matching edge, but only keeps its
+    // distance from a neighbour it could actually run into: one alongside.
+    private static bool OverlapsVertically(LayoutBounds other, double top, double bottom)
+        => other.Top < bottom + SnapDistance && other.Bottom > top - SnapDistance;
+
+    private static bool OverlapsHorizontally(LayoutBounds other, double left, double right)
+        => other.Left < right + SnapDistance && other.Right > left - SnapDistance;
+
+    /// <summary>
     /// Clamp paddock positions to remain within screen bounds after a resolution change.
     /// </summary>
     public void ClampToScreen(

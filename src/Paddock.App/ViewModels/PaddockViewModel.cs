@@ -20,7 +20,11 @@ public class PaddockViewModel : INotifyPropertyChanged
     private readonly PaddockModel _model;
     private readonly PaddockManager _manager;
     private bool _isRenaming;
+    private bool _isPeeking;
     private string _renameText;
+
+    /// <summary>Which icons are selected (by path).</summary>
+    private readonly IconSelection _selection = new();
 
     // Frozen brushes, rebuilt only when the style changes.
     private Brush? _backgroundBrush;
@@ -30,10 +34,14 @@ public class PaddockViewModel : INotifyPropertyChanged
     private static readonly Brush LightLabel = Frozen(0xFF, 0xF2, 0xF2, 0xF7);
     private static readonly Brush LightTitle = Frozen(0xC0, 0xFF, 0xFF, 0xFF);
     private static readonly Brush LightHover = Frozen(0x1F, 0xFF, 0xFF, 0xFF);
+    private static readonly Brush LightSelected = Frozen(0x38, 0xFF, 0xFF, 0xFF);
+    private static readonly Brush LightSelectedEdge = Frozen(0x66, 0xFF, 0xFF, 0xFF);
     private static readonly Brush LightEdge = Frozen(0x26, 0xFF, 0xFF, 0xFF);
     private static readonly Brush DarkLabel = Frozen(0xFF, 0x1C, 0x1C, 0x1E);
     private static readonly Brush DarkTitle = Frozen(0xA6, 0x00, 0x00, 0x00);
     private static readonly Brush DarkHover = Frozen(0x14, 0x00, 0x00, 0x00);
+    private static readonly Brush DarkSelected = Frozen(0x26, 0x00, 0x00, 0x00);
+    private static readonly Brush DarkSelectedEdge = Frozen(0x4D, 0x00, 0x00, 0x00);
     private static readonly Brush DarkEdge = Frozen(0x1F, 0x00, 0x00, 0x00);
 
     /// <summary>
@@ -95,7 +103,7 @@ public class PaddockViewModel : INotifyPropertyChanged
     public double Height => _model.Height;
 
     /// <summary>Height the window should actually take, honouring roll-up.</summary>
-    public double DisplayHeight => IsRolledUp ? TitleBarHeight : _model.Height;
+    public double DisplayHeight => IsExpanded ? _model.Height : TitleBarHeight;
 
     // --- Title ---
     public string Title
@@ -171,9 +179,22 @@ public class PaddockViewModel : INotifyPropertyChanged
         {
             _model.Locked = value;
             OnPropertyChanged();
+            OnPropertyChanged(nameof(LockGlyphVisibility));
+            OnPropertyChanged(nameof(ResizeHandleVisibility));
+            OnPropertyChanged(nameof(VerticalResizeVisibility));
             _manager.SaveLayout();
         }
     }
+
+    /// <summary>A small padlock in the title strip says why a paddock will not move.</summary>
+    public Visibility LockGlyphVisibility => IsLocked ? Visibility.Visible : Visibility.Collapsed;
+
+    /// <summary>The edges can be dragged unless the paddock is locked.</summary>
+    public Visibility ResizeHandleVisibility => IsLocked ? Visibility.Collapsed : Visibility.Visible;
+
+    /// <summary>A rolled-up paddock is only a title strip: it can be made wider, not taller.</summary>
+    public Visibility VerticalResizeVisibility
+        => IsLocked || IsRolledUp ? Visibility.Collapsed : Visibility.Visible;
 
     public bool IsRolledUp
     {
@@ -181,16 +202,48 @@ public class PaddockViewModel : INotifyPropertyChanged
         set
         {
             _model.IsRolledUp = value;
+            _isPeeking = false;
             OnPropertyChanged();
-            OnPropertyChanged(nameof(ContentVisibility));
-            OnPropertyChanged(nameof(DisplayHeight));
+            OnPropertyChanged(nameof(IsPeeking));
             OnPropertyChanged(nameof(RollUpMenuText));
-            OnPropertyChanged(nameof(EmptyHintVisibility));
+            OnPropertyChanged(nameof(VerticalResizeVisibility));
+            ExpansionChanged();
             _manager.SaveLayout();
         }
     }
 
-    public Visibility ContentVisibility => IsRolledUp ? Visibility.Collapsed : Visibility.Visible;
+    /// <summary>
+    /// A rolled-up paddock held open for the moment, because the pointer is on
+    /// it and Settings say rolled-up paddocks open on hover. Never saved: the
+    /// paddock is still rolled up.
+    /// </summary>
+    public bool IsPeeking
+    {
+        get => _isPeeking;
+        set
+        {
+            value = value && IsRolledUp;
+            if (_isPeeking == value)
+                return;
+
+            _isPeeking = value;
+            OnPropertyChanged();
+            ExpansionChanged();
+        }
+    }
+
+    /// <summary>Whether the icons are showing: not rolled up, or rolled up but held open.</summary>
+    public bool IsExpanded => !IsRolledUp || IsPeeking;
+
+    public Visibility ContentVisibility => IsExpanded ? Visibility.Visible : Visibility.Collapsed;
+
+    private void ExpansionChanged()
+    {
+        OnPropertyChanged(nameof(IsExpanded));
+        OnPropertyChanged(nameof(ContentVisibility));
+        OnPropertyChanged(nameof(DisplayHeight));
+        OnPropertyChanged(nameof(EmptyHintVisibility));
+    }
 
     /// <summary>The menu says what will happen, not what the state is.</summary>
     public string RollUpMenuText => IsRolledUp ? "Expand" : "Roll Up";
@@ -509,6 +562,11 @@ public class PaddockViewModel : INotifyPropertyChanged
 
     public Brush IconHoverBrush => UsesDarkText ? DarkHover : LightHover;
 
+    /// <summary>Behind a selected icon — and its outline, so it reads on any colour.</summary>
+    public Brush IconSelectedBrush => UsesDarkText ? DarkSelected : LightSelected;
+
+    public Brush IconSelectedEdgeBrush => UsesDarkText ? DarkSelectedEdge : LightSelectedEdge;
+
     /// <summary>Puts colour, glass, opacity, tint, icon size, font and title back to the defaults.</summary>
     public void ResetAppearance()
     {
@@ -559,6 +617,7 @@ public class PaddockViewModel : INotifyPropertyChanged
         nameof(LabelFontSize), nameof(LabelLineHeight), nameof(LabelMaxHeight),
         nameof(Font), nameof(IsFontSystem), nameof(IsFontCompact), nameof(IsFontSerif), nameof(IsFontMono),
         nameof(TextFontFamily), nameof(LabelBrush), nameof(TitleBrush), nameof(IconHoverBrush),
+        nameof(IconSelectedBrush), nameof(IconSelectedEdgeBrush),
         nameof(FrostedGlass), nameof(IsBackgroundSolid), nameof(IsBackgroundFrosted),
         nameof(IconTint), nameof(IconTintStrength), nameof(IconTintStrengthText),
         nameof(HasIconTint), nameof(TintStrengthVisibility),
@@ -585,7 +644,7 @@ public class PaddockViewModel : INotifyPropertyChanged
     public ObservableCollection<IconViewModel> Icons { get; } = new();
 
     /// <summary>Shows the "drag icons here" hint while a paddock is empty.</summary>
-    public Visibility EmptyHintVisibility => !IsRolledUp && Icons.Count == 0
+    public Visibility EmptyHintVisibility => IsExpanded && Icons.Count == 0
         ? Visibility.Visible
         : Visibility.Collapsed;
 
@@ -598,7 +657,58 @@ public class PaddockViewModel : INotifyPropertyChanged
 
         ReconcileIcons(desired);
 
+        if (_selection.Retain(IconOrder()))
+            SyncSelection();
+
         OnPropertyChanged(nameof(EmptyHintVisibility));
+    }
+
+    // --- Selection ---
+
+    /// <summary>The selected icons, in the order they are shown.</summary>
+    public IReadOnlyList<IconViewModel> SelectedIcons => Icons.Where(icon => icon.IsSelected).ToList();
+
+    public int SelectedCount => _selection.Count;
+
+    /// <summary>A click on an icon: selects it, or with Ctrl/Shift changes the selection as Explorer does.</summary>
+    public void ClickIcon(IconViewModel icon, bool ctrl = false, bool shift = false)
+    {
+        _selection.Click(IconOrder(), icon.FullPath, ctrl, shift);
+        SyncSelection();
+    }
+
+    public void SelectAllIcons()
+    {
+        _selection.SelectAll(IconOrder());
+        SyncSelection();
+    }
+
+    public void ClearSelection()
+    {
+        if (_selection.Clear())
+            SyncSelection();
+    }
+
+    /// <summary>
+    /// Moves the selection with an arrow key through a grid
+    /// <paramref name="columns"/> wide. Returns the icon the keyboard is now on.
+    /// </summary>
+    public IconViewModel? MoveSelection(SelectionMove move, int columns, bool extend)
+    {
+        var key = _selection.Move(IconOrder(), columns, move, extend);
+        SyncSelection();
+
+        return key is null
+            ? null
+            : Icons.FirstOrDefault(icon => PathEquals(icon.FullPath, key));
+    }
+
+    private List<string> IconOrder() => Icons.Select(icon => icon.FullPath).ToList();
+
+    private void SyncSelection()
+    {
+        foreach (var icon in Icons)
+            icon.IsSelected = _selection.IsSelected(icon.FullPath);
     }
 
     /// <summary>
@@ -682,8 +792,8 @@ public class PaddockViewModel : INotifyPropertyChanged
     {
         if (data.GetDataPresent(typeof(IconDragData)))
         {
-            return data.GetData(typeof(IconDragData)) is IconDragData icon && icon.SourcePaddockId != Id
-                ? new DropRequest(icon, [])
+            return data.GetData(typeof(IconDragData)) is IconDragData icons && icons.SourcePaddockId != Id
+                ? new DropRequest(icons, [])
                 : null;
         }
 
@@ -700,15 +810,20 @@ public class PaddockViewModel : INotifyPropertyChanged
     /// </summary>
     public string? ApplyDrop(DropRequest request)
     {
-        Log.Info(request.Icon is { } dragged
-            ? $"Drop onto \"{Title}\": an icon from paddock {dragged.SourcePaddockId}."
+        Log.Info(request.Icons is { } dragged
+            ? $"Drop onto \"{Title}\": {dragged.DesktopPaths.Length} icon(s) from paddock {dragged.SourcePaddockId}."
             : $"Drop onto \"{Title}\": {request.Files.Count} item(s).");
 
-        if (request.Icon is { } icon)
+        if (request.Icons is { } icons)
         {
-            _manager.MoveIconBetweenPaddocks(icon.SourcePaddockId, Id, icon.DesktopPath);
+            using (_manager.DeferSave())
+            {
+                foreach (var path in icons.DesktopPaths)
+                    _manager.MoveIconBetweenPaddocks(icons.SourcePaddockId, Id, path);
+            }
+
             RefreshIcons();
-            return icon.SourcePaddockId;
+            return icons.SourcePaddockId;
         }
 
         AddIcons(request.Files);
@@ -736,10 +851,19 @@ public class PaddockViewModel : INotifyPropertyChanged
         _manager.SaveLayout();
     }
 
-    public void UpdateSize(double width, double height)
+    /// <summary>
+    /// The paddock was resized by its edges, which can move it as well.
+    /// <paramref name="height"/> is the height of the paddock with its icons
+    /// showing; a rolled-up paddock keeps the one it had.
+    /// </summary>
+    public void UpdateBounds(double x, double y, double width, double height)
     {
+        _model.X = x;
+        _model.Y = y;
         _model.Width = width;
         _model.Height = height;
+        OnPropertyChanged(nameof(X));
+        OnPropertyChanged(nameof(Y));
         OnPropertyChanged(nameof(Width));
         OnPropertyChanged(nameof(Height));
         OnPropertyChanged(nameof(DisplayHeight));
@@ -855,148 +979,4 @@ public class PaddockViewModel : INotifyPropertyChanged
 
     protected void OnPropertyChanged([CallerMemberName] string? name = null)
         => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
-}
-
-/// <summary>One colour in the Appearance panel.</summary>
-public sealed class ColorSwatch : INotifyPropertyChanged
-{
-    private bool _isSelected;
-
-    public ColorSwatch(string name, string hex, string? automationName = null)
-    {
-        Name = name;
-        Hex = hex;
-        AutomationName = automationName ?? name;
-
-        var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
-        brush.Freeze();
-        Brush = brush;
-    }
-
-    public string Name { get; }
-
-    public string Hex { get; }
-
-    /// <summary>Name for screen readers (and the smoke test): tints say they are tints.</summary>
-    public string AutomationName { get; }
-
-    public Brush Brush { get; }
-
-    public bool IsSelected
-    {
-        get => _isSelected;
-        set
-        {
-            if (_isSelected == value)
-                return;
-
-            _isSelected = value;
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsSelected)));
-        }
-    }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
-}
-
-/// <summary>What a colour from the eyedropper is for.</summary>
-public enum ColorTarget
-{
-    Background,
-    IconTint,
-}
-
-/// <summary>
-/// The eyedropper at the end of a row of swatches. Once it has picked a
-/// colour that is none of the swatches, it shows that colour, ringed.
-/// </summary>
-public sealed class EyedropperChoice : INotifyPropertyChanged
-{
-    private static readonly Brush LightGlyph = Frozen(Colors.White);
-    private static readonly Brush DarkGlyph = Frozen(Color.FromRgb(0x1C, 0x1C, 0x1E));
-
-    private Brush? _fill;
-    private Brush? _glyph;
-
-    public EyedropperChoice(ColorTarget target, string toolTip, string automationName)
-    {
-        Target = target;
-        ToolTip = toolTip;
-        AutomationName = automationName;
-    }
-
-    public ColorTarget Target { get; }
-
-    public string ToolTip { get; }
-
-    public string AutomationName { get; }
-
-    /// <summary>The picked colour, or null while a swatch (or nothing) is chosen.</summary>
-    public Brush? Fill => _fill;
-
-    /// <summary>The eyedropper glyph's colour; null to use the theme's text colour.</summary>
-    public Brush? Glyph => _glyph;
-
-    public bool IsSelected => _fill is not null;
-
-    internal void Show(string? hex)
-    {
-        Brush? fill = null;
-        Brush? glyph = null;
-
-        if (HexColor.TryParse(hex, out var r, out var g, out var b))
-        {
-            fill = Frozen(Color.FromRgb(r, g, b));
-            glyph = ColorContrast.PrefersDarkText(r, g, b, 1) ? DarkGlyph : LightGlyph;
-        }
-
-        _fill = fill;
-        _glyph = glyph;
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Fill)));
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Glyph)));
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsSelected)));
-    }
-
-    private static Brush Frozen(Color colour)
-    {
-        var brush = new SolidColorBrush(colour);
-        brush.Freeze();
-        return brush;
-    }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
-}
-
-/// <summary>"No tint" at the start of the tint swatches.</summary>
-public sealed class NoTintChoice : INotifyPropertyChanged
-{
-    private bool _isSelected;
-
-    public bool IsSelected
-    {
-        get => _isSelected;
-        set
-        {
-            if (_isSelected == value)
-                return;
-
-            _isSelected = value;
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsSelected)));
-        }
-    }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
-}
-
-/// <summary>What a drop onto a paddock carries: one icon from another paddock, or files.</summary>
-public sealed record DropRequest(IconDragData? Icon, IReadOnlyList<string> Files);
-
-/// <summary>
-/// Payload for dragging an icon out of a paddock — into another paddock, or out
-/// to the desktop.
-/// </summary>
-[Serializable]
-public class IconDragData
-{
-    public required string SourcePaddockId { get; init; }
-    public required string DesktopPath { get; init; }
 }

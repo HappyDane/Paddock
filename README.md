@@ -8,7 +8,9 @@ Create styled zones on your desktop to group and organize icons. Clean, minimal,
 
 ## Features
 
-**Zones** — Create resizable zones ("paddocks") to group your desktop icons. Hold the right mouse button on an empty part of the desktop, drag out an area and choose **Create paddock here** — then just type its name. (Or use the tray icon → **New Paddock...**.) Drag the title strip to move, drag the bottom-right grip to resize, right-click for everything else — including **Close Paddock**, which puts its icons back on the desktop.
+**Zones** — Create resizable zones ("paddocks") to group your desktop icons. Hold the right mouse button on an empty part of the desktop, drag out an area and choose **Create paddock here** — then just type its name. (Or use the tray icon → **New Paddock...**.) Drag the title strip to move, drag any edge or corner to resize, right-click for everything else — including **Lock Position and Size** and **Close Paddock**, which puts its icons back on the desktop. Zones snap to each other and to the screen edges; hold **Alt** to place one freely.
+
+**Selection & keyboard** — Icons in a zone behave like icons on the desktop: click to select, Ctrl+click and Shift+click for several, Ctrl+A for all. The arrow keys move between them, **Enter** opens what is selected, **Esc** lets go, **F2** renames the zone. Drag a selection out and all of it goes.
 
 **Appearance** — Right-click a zone → **Appearance…** for a small panel beside it: a row of soft colours, an opacity slider, icon size (small / medium / large), font (system, compact, serif, mono) and when to show the title. Every change shows immediately; **Reset** goes back to the standard look. Text picks light or dark by itself so labels stay readable on any colour, and transparency applies to the panel only, so icons and labels stay crisp. Menus and tooltips follow the dark or light theme.
 
@@ -20,15 +22,13 @@ Create styled zones on your desktop to group and organize icons. Clean, minimal,
 
 **Sorting** — Sort icons within any zone by name, date modified, file type, or file size. Ascending or descending, persisted per zone.
 
-**Titles** — Name your zones. Set title visibility to always visible, hover-only, or hidden. Right-click → Rename edits the title in place.
+**Titles** — Name your zones. Set title visibility to always visible, on hover (the title fades in while the pointer is on the zone), or hidden. Right-click → Rename, or F2, edits the title in place.
 
-**Roll-Up** — Double-click a zone's title bar to collapse it to just the title strip. The state is remembered across restarts.
+**Roll-Up** — Double-click a zone's title bar to collapse it to just the title strip. The state is remembered across restarts. With **Open rolled-up paddocks → On hover** in Settings, a rolled-up zone opens while the pointer rests on it and closes again when you move away.
 
 **Drag & Drop** — Drag desktop icons into a zone (one at a time or a whole selection) and they leave the desktop. Drag them between zones, or back out onto the desktop where you drop them.
 
 **Quick Hide** — Double-click an empty spot on the desktop to hide all zones *and* the desktop's own icons; double-click again to bring them back. The tray icon (double-click it) and a hotkey (`Ctrl+F12` by default) do the same. Mark specific zones as "always visible" to exclude them, or turn off hiding the desktop icons in Settings. If Paddock ever stops while they are hidden, the desktop icons come back the next time it starts.
-
-**Layout Snapshots** — Save your zone layout as a named profile. Switch between profiles, export as `.paddock` files, share with others.
 
 **Intelligent Spacing** — Zones auto-maintain consistent gaps between each other and screen edges. Configurable spacing distance.
 
@@ -36,7 +36,9 @@ Create styled zones on your desktop to group and organize icons. Clean, minimal,
 
 **Lives on the desktop** — Zones sit above the wallpaper and desktop icons but always below every application window: they never cover what you are working on, even when you click them. Show Desktop (Win+D) brings them along with the desktop. The bare desktop keeps behaving normally — right-click, rubber-band selection and icon dragging are untouched, because Paddock puts no overlay there.
 
-**Startup** — Optionally runs on Windows startup, and only ever one copy at a time.
+**Settings & Quick Guide** — Tray icon → **Settings…**: every change applies as you make it. Set the hide/show shortcut by clicking it and pressing the keys you want; Settings tells you if another program already uses them. The **Quick Guide** — shown once when Paddock first runs, and always in the tray menu — explains every gesture on one page.
+
+**Startup** — Optionally runs on Windows startup, and only ever one copy at a time: starting Paddock again while it is running simply opens Settings.
 
 **Stays responsive** — Icons are pulled from the shell on a background thread, so
 a zone full of network shortcuts opens instantly instead of freezing; bulk moves
@@ -70,7 +72,7 @@ that, and keeps it close to home:
 - **While Paddock is closed, icons in zones are not on the desktop** — they wait
   in `Desktop\.Paddock` and are back the moment Paddock starts (it starts with
   Windows by default). Tray → **Exit** says so and offers to put every icon back
-  on the desktop first; tray → **Open Icons Folder** shows where they are.
+  on the desktop first; tray → **Troubleshooting → Open Icons Folder** shows where they are.
 - **If Paddock crashes or freezes, it starts again by itself** — not after you
   exit it or end it in Task Manager. If it keeps failing, it stops trying, puts
   every icon back on the desktop and tells you, rather than leave them hidden.
@@ -100,14 +102,18 @@ always confirmed before anything moves.
 ## Quick Start
 
 ### Download
-Every push builds a ready-to-run `Paddock.exe` (self-contained — no .NET
-install needed). Open the latest successful run of the
-[**windows** workflow](https://github.com/HappyDane/Paddock/actions/workflows/windows.yml),
-download the **Paddock-win-x64** artifact, unzip it and run `Paddock.exe`.
-Windows SmartScreen may warn about an unsigned app the first time: *More info →
-Run anyway*. Then hold the right mouse button on an empty part of the desktop,
-drag out an area and pick **Create paddock here** (or use the tray icon →
-**New Paddock...**).
+Get `Paddock.exe` from the latest
+[**release**](https://github.com/HappyDane/Paddock/releases/latest) and run it —
+it is self-contained, with no .NET to install and no installer. Windows
+SmartScreen may warn about an unsigned app the first time: *More info → Run
+anyway*. Paddock says hello with a one-page Quick Guide; then hold the right
+mouse button on an empty part of the desktop, drag out an area and pick
+**Create paddock here** (or use the tray icon → **New Paddock...**).
+
+Want the very latest? Every push also builds a ready-to-run exe: open the
+latest successful run of the
+[**windows** workflow](https://github.com/HappyDane/Paddock/actions/workflows/windows.yml)
+and download the **Paddock-win-x64** artifact.
 
 The same run also contains `desktop-smoke-*` artifacts: screenshots of the
 end-to-end test driving that exact exe on Windows Server 2022 and 2025.
@@ -130,6 +136,15 @@ dotnet publish src/Paddock.App -c Release -p:PublishProfile=win-x64
 ```
 Output: a single self-contained `Paddock.exe` — no .NET runtime required on the target machine.
 
+### Releasing
+Add a section for the version to [CHANGELOG.md](CHANGELOG.md), then push a tag:
+```bash
+git tag v1.2.3 && git push origin v1.2.3
+```
+`.github/workflows/release.yml` stamps that version on the exe, runs the unit
+tests and the desktop smoke test, and — only if they pass — publishes a GitHub
+release with `Paddock.exe`, its SHA-256 and the changelog section as notes.
+
 ---
 
 ## Project Structure
@@ -150,10 +165,10 @@ tests/
 ## Configuration
 
 Settings are stored at `%AppData%/Paddock/settings.json` — reachable from the
-tray menu via **Open Settings Folder**, which is also where `paddock.log` lives
+tray menu via **Troubleshooting → Open Settings Folder**, which is also where `paddock.log` lives
 if you ever need to see what the app thought it was doing. Settings include:
 
-- Theme (dark/light)
+- Theme (dark, light, or match Windows)
 - Default opacity and corner radius for new zones
 - Quick Hide toggle and hotkey; double-click desktop to hide; hide the desktop icons too
 - Frosted glass for new zones
@@ -174,8 +189,11 @@ if you ever need to see what the app thought it was doing. Settings include:
   hidden by it, exactly as a real fence would be.
 - **Per-monitor DPI**: Paddock is system-DPI aware, so on a mixed-DPI setup zones
   are sized from the primary monitor's scale factor.
-- **No multi-select inside a zone** yet — icons are dragged and launched one at a
-  time, and ordering comes from the zone's sort setting rather than free placement.
+- **No free placement inside a zone** — icons sit in a grid ordered by the zone's
+  sort setting. Deleting is left to the icon's own right-click menu; the Delete
+  key does nothing in a zone, on purpose.
+- **Layout profiles** (saving and switching whole layouts) exist in the settings
+  format but have no user interface yet.
 - **Auto-Organize watches your own desktop only.** Shortcuts an installer puts on
   the all-users desktop are not routed (that would mean a permission prompt out of
   nowhere); drag those in by hand. Items that arrived while Paddock was closed
@@ -195,7 +213,7 @@ if you ever need to see what the app thought it was doing. Settings include:
 
 See [ROADMAP.md](ROADMAP.md) for the full plan.
 
-**v1.0** — Core organizer (zones, sorting, styling, drag-drop, snapshots, installer)
+**v1.0** — Core organizer (zones, sorting, styling, drag-drop, auto-organize, self-healing)
 
 **v2.0** — Tabbed zone groups, search across zones, wallpaper-aware theming, drag-to-action zones
 
@@ -217,4 +235,4 @@ See [ROADMAP.md](ROADMAP.md) for the full plan.
 
 ## License
 
-MIT
+[MIT](LICENSE)

@@ -2,7 +2,7 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="clr-namespace:Paddock.App.ViewModels"
-             FontFamily="Segoe UI Variable Text, Segoe UI"
+             FontFamily="{StaticResource UiFont}"
              Foreground="{DynamicResource MenuText}">
 
     <!--
@@ -155,86 +155,6 @@
                 </Setter.Value>
             </Setter>
         </Style>
-
-        <!-- Slider: thin track, accent fill, round thumb. -->
-        <Style x:Key="TrackFill" TargetType="RepeatButton">
-            <Setter Property="Focusable" Value="False" />
-            <Setter Property="IsTabStop" Value="False" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="RepeatButton">
-                        <Grid Background="Transparent">
-                            <Border Height="4" CornerRadius="2" Background="{DynamicResource AccentColor}" VerticalAlignment="Center" />
-                        </Grid>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <Style x:Key="TrackRest" TargetType="RepeatButton">
-            <Setter Property="Focusable" Value="False" />
-            <Setter Property="IsTabStop" Value="False" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="RepeatButton">
-                        <Grid Background="Transparent" />
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <Style x:Key="SliderThumb" TargetType="Thumb">
-            <Setter Property="Width" Value="18" />
-            <Setter Property="Height" Value="18" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Thumb">
-                        <Ellipse Fill="White" Stroke="#2E000000" StrokeThickness="0.5">
-                            <Ellipse.Effect>
-                                <DropShadowEffect BlurRadius="4" ShadowDepth="1" Direction="270" Opacity="0.3" />
-                            </Ellipse.Effect>
-                        </Ellipse>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <Style x:Key="OpacitySlider" TargetType="Slider">
-            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Slider">
-                        <Grid Height="22">
-                            <Border Height="4" CornerRadius="2" Background="{DynamicResource SliderTrack}" VerticalAlignment="Center" />
-                            <Track x:Name="PART_Track">
-                                <Track.DecreaseRepeatButton>
-                                    <RepeatButton Style="{StaticResource TrackFill}" Command="Slider.DecreaseLarge" />
-                                </Track.DecreaseRepeatButton>
-                                <Track.IncreaseRepeatButton>
-                                    <RepeatButton Style="{StaticResource TrackRest}" Command="Slider.IncreaseLarge" />
-                                </Track.IncreaseRepeatButton>
-                                <Track.Thumb>
-                                    <Thumb Style="{StaticResource SliderThumb}" />
-                                </Track.Thumb>
-                            </Track>
-                        </Grid>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <Style x:Key="LinkButton" TargetType="Button">
-            <Setter Property="Foreground" Value="{DynamicResource AccentColor}" />
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <ContentPresenter VerticalAlignment="Center" />
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
     </UserControl.Resources>
 
     <!-- The margin leaves room for the shadow inside the transparent popup. -->
@@ -296,7 +216,7 @@
                                  IsChecked="{Binding IsBackgroundFrosted}" />
                 </UniformGrid>
             </Border>
-            <Slider Style="{StaticResource OpacitySlider}"
+            <Slider Style="{StaticResource ThinSlider}"
                     AutomationProperties.Name="Opacity"
                     ToolTip="How much of the colour covers what is behind"
                     Margin="0,8,0,0"
@@ -343,7 +263,7 @@
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
             </ItemsControl>
-            <Slider Style="{StaticResource OpacitySlider}"
+            <Slider Style="{StaticResource ThinSlider}"
                     Visibility="{Binding TintStrengthVisibility}"
                     AutomationProperties.Name="Tint strength"
                     ToolTip="How strongly icons take on the tint"

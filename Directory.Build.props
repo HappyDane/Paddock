@@ -6,7 +6,12 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <RootNamespace>Paddock</RootNamespace>
+    <!-- One version for every assembly; shown in Settings and stamped on Paddock.exe.
+         A release build overrides it from the tag: -p:Version=1.2.3 -->
+    <Version>1.0.0</Version>
     <Authors>Paddock Contributors</Authors>
+    <Company>Paddock Contributors</Company>
+    <Copyright>Copyright © Paddock Contributors. MIT License.</Copyright>
     <Product>Paddock</Product>
     <Description>Desktop icon organizer for Windows</Description>
   </PropertyGroup>

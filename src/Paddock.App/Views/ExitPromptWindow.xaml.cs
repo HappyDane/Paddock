@@ -1,4 +1,5 @@
 using System.Windows;
+using Paddock.App.Helpers;
 
 namespace Paddock.App.Views;
 
@@ -24,6 +25,7 @@ public partial class ExitPromptWindow : Window
     private ExitPromptWindow(int iconCount, string storeFolder)
     {
         InitializeComponent();
+        WindowTheme.Follow(this);
 
         Message.Text = iconCount == 1
             ? $"1 icon is in a paddock. While Paddock is closed it is not on the desktop; it is kept safe in {storeFolder}."

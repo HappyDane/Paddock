@@ -2,13 +2,13 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Exit Paddock"
+        Style="{StaticResource AppWindow}"
         Width="420"
         SizeToContent="Height"
         WindowStartupLocation="CenterScreen"
         WindowStyle="SingleBorderWindow"
         ResizeMode="NoResize"
-        Topmost="True"
-        Background="{DynamicResource SettingsBackground}">
+        Topmost="True">
 
     <Window.Resources>
         <!-- A large, two-line choice: what happens, and what it means. -->
@@ -20,6 +20,7 @@
             <Setter Property="Margin" Value="0,0,0,8" />
             <Setter Property="HorizontalContentAlignment" Value="Left" />
             <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
@@ -45,14 +46,12 @@
         </Style>
 
         <Style x:Key="ChoiceTitle" TargetType="TextBlock">
-            <Setter Property="FontFamily" Value="Segoe UI Variable, Segoe UI" />
             <Setter Property="FontSize" Value="14" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
         </Style>
 
         <Style x:Key="ChoiceDetail" TargetType="TextBlock">
-            <Setter Property="FontFamily" Value="Segoe UI Variable, Segoe UI" />
             <Setter Property="FontSize" Value="12" />
             <Setter Property="TextWrapping" Value="Wrap" />
             <Setter Property="Margin" Value="0,2,0,0" />
@@ -61,17 +60,11 @@
     </Window.Resources>
 
     <StackPanel Margin="24,20,24,16">
-        <TextBlock Text="Exit Paddock?"
-                   FontFamily="Segoe UI Variable, Segoe UI"
-                   FontSize="20"
-                   FontWeight="SemiBold"
-                   Foreground="{DynamicResource TextPrimary}" />
+        <TextBlock Text="Exit Paddock?" Style="{StaticResource WindowTitle}" FontSize="20" />
 
         <TextBlock x:Name="Message"
-                   FontFamily="Segoe UI Variable, Segoe UI"
-                   FontSize="13"
-                   TextWrapping="Wrap"
-                   Foreground="{DynamicResource TextSecondary}"
+                   Style="{StaticResource WindowSubtitle}"
+                   LineHeight="19"
                    Margin="0,8,0,18" />
 
         <Button x:Name="KeepButton"
@@ -97,9 +90,10 @@
         </Button>
 
         <Button Content="Cancel"
+                Style="{StaticResource PlainButton}"
                 IsCancel="True"
                 HorizontalAlignment="Right"
-                Padding="18,6"
+                MinWidth="84"
                 Margin="0,6,0,0"
                 Click="Cancel_Click" />
     </StackPanel>
