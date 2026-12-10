@@ -2,8 +2,16 @@ name: windows
 
 on:
   push:
+    # Branches only: a version tag is built (through this same workflow) by release.yml.
+    branches: ["**"]
   pull_request:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      version:
+        description: Version to stamp on Paddock.exe (1.2.3). Empty for the one in Directory.Build.props.
+        type: string
+        default: ""
 
 concurrency:
   group: windows-${{ github.ref }}
@@ -25,7 +33,13 @@ jobs:
         run: dotnet test -c Release
 
       - name: Publish single-file Paddock.exe
-        run: dotnet publish src/Paddock.App -c Release -p:PublishProfile=win-x64
+        shell: pwsh
+        env:
+          PADDOCK_VERSION: ${{ inputs.version }}
+        run: |
+          $extra = @()
+          if ($env:PADDOCK_VERSION) { $extra += "-p:Version=$env:PADDOCK_VERSION" }
+          dotnet publish src/Paddock.App -c Release -p:PublishProfile=win-x64 @extra
 
       - name: Upload Paddock.exe
         uses: actions/upload-artifact@v4

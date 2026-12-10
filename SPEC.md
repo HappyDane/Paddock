@@ -71,10 +71,11 @@ The minimum viable product that makes the app usable.
 
 #### P1.2 Creating & Managing Paddocks
 - [x] **Create**: Tray → "New Paddock…" → drag a rectangle on the desktop (Esc cancels)
-- [x] **Resize**: Drag the bottom-right grip
+- [x] **Resize**: Drag any edge or corner (snaps like moving does; Alt places freely)
 - [x] **Move**: Drag the title area, with snapping to monitor edges and neighbours
-- [x] **Delete**: Close button (hover-reveal) or right-click → "Remove Paddock"
-- [x] **Rename**: Right-click → Rename, inline text editor
+- [x] **Delete**: Right-click → "Close Paddock" (deliberately no close button)
+- [x] **Rename**: Right-click → Rename or F2, inline text editor
+- [x] **Lock**: Right-click → "Lock Position and Size" (a padlock shows on hover)
 - [x] Each paddock has a title area and a scrollable icon grid
 
 #### P1.3 Icon Management
@@ -87,6 +88,8 @@ The minimum viable product that makes the app usable.
 - [x] Sort order persisted per paddock (ascending/descending)
 - [x] Auto-arrange icons in grid layout after sort
 - [x] Double-click an icon inside a paddock to launch it
+- [x] Select icons (click, Ctrl, Shift, Ctrl+A), move with the arrow keys, Enter opens, Esc clears
+- [x] Drag a whole selection out of a paddock at once
 - [x] Right-click icon shows the standard Windows shell context menu
 - [x] Collect the icons that were sitting underneath a newly drawn paddock
 - [ ] Free icon placement inside a paddock (currently a reflowing grid)
@@ -100,12 +103,12 @@ The minimum viable product that makes the app usable.
 - [x] Configurable **background color** per paddock
 - [x] Configurable **opacity/transparency** per paddock (applied to the panel, not its contents)
 - [x] **Rounded corners** (configurable radius per paddock)
-- [x] Light and dark default themes, switchable at runtime
+- [x] Light and dark default themes, switchable at runtime, or following Windows ("system")
 - [x] New paddocks inherit `DefaultOpacity` and `DefaultCornerRadius` from settings
 - [x] Colour picker UI: swatches plus an eyedropper that picks any colour off the screen
 
 #### P1.6 Zone Titles
-- [x] **Title visibility mode**: Always visible, Hover-only, Hidden — per paddock
+- [x] **Title visibility mode**: Always visible, Hover-only (fades in while the paddock is in use), Hidden — per paddock
 - [x] Inline rename
 - [x] Title font inherits from theme (clean, minimal)
 
@@ -114,10 +117,10 @@ The minimum viable product that makes the app usable.
 ### Phase 2 — Polish & Power Features
 
 #### P2.1 Roll-Up (Collapse)
-- [ ] Double-click title bar to collapse paddock to just its title bar
-- [ ] **Expand trigger option**: Click to expand vs. Hover to expand (configurable)
+- [x] Double-click title bar to collapse paddock to just its title bar
+- [x] **Expand trigger option**: Click to expand vs. Hover to expand (configurable; hover opens it only while the pointer stays)
 - [ ] Smooth animation on collapse/expand
-- [ ] Collapsed state persisted across restarts
+- [x] Collapsed state persisted across restarts
 
 #### P2.2 Layout Snapshots (Corrals)
 - [ ] **Save** current layout as a named corral (snapshot)
@@ -190,7 +193,8 @@ The minimum viable product that makes the app usable.
 
 ```json
 {
-  "version": 1,
+  "version": 2,
+  "welcomeShown": true,
   "startWithWindows": true,
   "globalTheme": "dark",
   "quickHideEnabled": true,
@@ -213,7 +217,7 @@ The minimum viable product that makes the app usable.
         {
           "id": "a1b2c3",
           "title": "Projects",
-          "titleVisibility": "hover",
+          "titleVisibility": "always",
           "x": 100,
           "y": 200,
           "_comment": "x/y are screen coordinates in DIPs, relative to the primary monitor",

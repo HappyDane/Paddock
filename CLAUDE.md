@@ -21,6 +21,8 @@ src/
 tests/
   Paddock.Core.Tests/   → Unit tests for core logic
   Paddock.DesktopSmoke/ → End-to-end test of the real exe on a Windows desktop (CI)
+assets/                 → paddock.ico (app + tray icon) and paddock.png
+tools/make-icon.py      → Draws the icon (Pillow); re-run it to change the icon
 ```
 
 ## Architecture Rules
@@ -143,8 +145,10 @@ dotnet test                           # Run all tests
 single-file `Paddock.exe` (downloadable artifact `Paddock-win-x64`), then
 `tests/Paddock.DesktopSmoke` against that exe on Windows Server 2022 and 2025.
 The smoke test uses real mouse input and UI Automation to drag desktop icons
-in and out, sort, click under an app window, press Win+D, double-click the
-desktop to hide and show, pick a wallpaper pixel with the eyedropper, turn on
+in and out, sort, select icons with mouse and keyboard, drag a selection out,
+resize from a corner, start a second Paddock.exe (Settings opens; the theme
+switches; the Quick Guide opens), click under an app window, press Win+D,
+double-click the desktop to hide and show, pick a wallpaper pixel with the eyedropper, turn on
 frosted glass and a tint, let an auto-organize rule route a new file (and not
 an Office-style save, nor an item dragged back out), restart and remove a
 paddock, rebuild paddocks from folders `settings.json` forgot, survive a crash and a frozen
@@ -170,6 +174,14 @@ dotnet publish src/Paddock.App -c Release -p:PublishProfile=win-x64
 ```
 Output: `artifacts/publish/win-x64/Paddock.exe` — a single self-contained executable.
 
+### Releasing
+One version for everything: `<Version>` in `Directory.Build.props` (Settings
+shows it, the exe carries it). Pushing a tag `v1.2.3` runs
+`.github/workflows/release.yml`: it calls `windows.yml` with that version (unit
+tests, publish, desktop smoke on both Windows versions) and then publishes a
+GitHub release with `Paddock.exe`, a checksum, and the tag's section of
+`CHANGELOG.md` as notes. Keep `CHANGELOG.md` written for users, not developers.
+
 ### MSIX package (secondary)
 Build the `Paddock.Installer` project in Visual Studio to produce an MSIX package.
 Requires the Windows Application Packaging Project tooling. It is deliberately
@@ -179,6 +191,9 @@ Requires the Windows Application Packaging Project tooling. It is deliberately
 ## Key Patterns
 - **Settings**: JSON file at `%AppData%/Paddock/settings.json` (see `AppPaths`).
   Wrap bulk changes in `PaddockManager.DeferSave()` so they cost one write.
+  The file carries a `version` (`AppSettings.CurrentVersion`); when a change
+  alters what stored values *mean*, bump it and add a step to
+  `SettingsService.Migrate` (unit-tested). A file with no version is version 1.
 - **Diagnostics**: use `Log` (Core), not `Debug.WriteLine` — the latter compiles
   out of Release, which is exactly when you need to know what happened. The log
   is at `%AppData%/Paddock/paddock.log`, reachable from the tray menu.
@@ -201,6 +216,36 @@ Requires the Windows Application Packaging Project tooling. It is deliberately
 1. Add P/Invoke signature in `Shell/NativeMethods.cs` (it stays `internal`)
 2. Create or extend a service in `Shell/` with a clean interface
 3. Register the service in `App.xaml.cs`
+
+### Changing how a paddock is used (mouse and keyboard)
+All of it is in `Views/PaddockControl.xaml.cs`; the rules live in Core so they
+can be unit-tested: `Core/IconSelection` (click / Ctrl / Shift / arrow keys
+over a grid) and `LayoutEngine.Resize` / `SnapPosition` (edges, snapping).
+- Moving and resizing go through `PaddockWindow.SetScreenBounds` — one
+  `SetWindowPos` per mouse move — and are written to the model once, at the end.
+- "Engaged" (`PaddockControl.IsEngaged`) is the one notion of "in use": pointer
+  on the paddock, its menu or Appearance panel open, a rename, a drag over it,
+  a move or resize. Hover chrome, "on hover" titles and peeking into a
+  rolled-up paddock (`PaddockViewModel.IsPeeking`, never saved) all follow it.
+- The window is see-through outside the rounded corners, so the corner resize
+  handles only catch the pointer inside the rounded shape.
+- Icons report selection to UI Automation as `ItemStatus = "Selected"` (screen
+  readers, and the smoke test).
+- The Delete key deliberately does nothing: deleting files by a stray key
+  press in a window that looks like the desktop is not a risk worth taking.
+
+### Paddock's own windows and dialogs
+Settings, Auto-Organize, the Quick Guide (`WelcomeWindow`), the exit prompt and
+`MessageDialog` share the building blocks in `Resources/Controls.xaml`
+(`AppWindow`, `Card`, `RowTitle`/`RowDetail`, `Switch`, `ThinSlider`, `Field`,
+`PlainButton`/`AccentButton`/`LinkButton`, the implicit `ComboBox` and
+`ScrollBar`). Call `WindowTheme.Follow(this)` in the constructor so the title
+bar matches the theme. Use `MessageDialog.Confirm` / `Inform`, never
+`MessageBox` (except in `Program.Main`, before WPF is loaded). Settings applies
+every change at once — there is no OK button. The tray menu is WinForms
+(`Services/TrayIcon`), drawn in `TrayPalette` colours that mirror the theme
+dictionaries. A second Paddock.exe signals the running one (a named event), and
+that one opens Settings.
 
 ### Changing how paddocks look
 Per-paddock look lives in `PaddockStyle` (colour, opacity, `FrostedGlass`,
