@@ -67,24 +67,33 @@ public partial class SettingsWindow : Window
     private void Hotkey_LostFocus(object sender, KeyboardFocusChangedEventArgs e)
         => _viewModel.EndRecordingHotkey(null);
 
+    /// <summary>Esc closes Settings — unless something inside (an open drop-down) had a use for it first.</summary>
+    private void Window_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape)
+            return;
+
+        Close();
+        e.Handled = true;
+    }
+
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (!_viewModel.IsRecordingHotkey)
-        {
-            if (e.Key == Key.Escape)
-            {
-                Close();
-                e.Handled = true;
-            }
-
             return;
-        }
-
-        // While recording, every key belongs to the recorder.
-        e.Handled = true;
 
         // Alt combinations arrive as "system" keys.
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
+
+        // Alt+F4 still closes the window: it must never become the shortcut.
+        if (key == Key.F4 && Keyboard.Modifiers == ModifierKeys.Alt)
+        {
+            _viewModel.EndRecordingHotkey(null);
+            return;
+        }
+
+        // Otherwise, while recording, every key belongs to the recorder.
+        e.Handled = true;
 
         if (key == Key.Escape)
         {

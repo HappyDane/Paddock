@@ -24,9 +24,11 @@
     <FrameworkReference Include="Microsoft.WindowsDesktop.App.WindowsForms" />
   </ItemGroup>
 
-  <!-- The same icon for the tray and for window title bars (pack://application:,,,/Resources/paddock.ico). -->
+  <!-- The icon, inside the app: the .ico for the tray (pack://application:,,,/Resources/paddock.ico),
+       the .png wherever a window draws it large (an <Image> would show the .ico's first, 16-pixel picture). -->
   <ItemGroup>
     <Resource Include="..\..\assets\paddock.ico" Link="Resources\paddock.ico" />
+    <Resource Include="..\..\assets\paddock.png" Link="Resources\paddock.png" />
   </ItemGroup>
 
   <ItemGroup>

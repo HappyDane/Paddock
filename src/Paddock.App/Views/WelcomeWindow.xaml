@@ -60,7 +60,8 @@
     <StackPanel Margin="28,24,28,20">
 
         <StackPanel Orientation="Horizontal" Margin="0,0,0,22">
-            <Image Source="pack://application:,,,/Resources/paddock.ico" Width="44" Height="44" Margin="0,0,14,0" />
+            <Image Source="pack://application:,,,/Resources/paddock.png" Width="44" Height="44" Margin="0,0,14,0"
+                       RenderOptions.BitmapScalingMode="HighQuality" />
             <StackPanel VerticalAlignment="Center">
                 <TextBlock x:Name="Heading" Text="Welcome to Paddock" Style="{StaticResource WindowTitle}" />
                 <TextBlock x:Name="Subheading"

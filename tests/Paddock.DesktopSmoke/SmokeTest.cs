@@ -83,6 +83,7 @@ internal sealed class SmokeTest
         Step("Dragging an icon out puts it back on the desktop", DragIconOut);
         Step("Dragging two selected icons out puts both back on the desktop", DragSelectionOut);
         Step("Dragging a corner resizes the paddock from that corner", ResizeFromCorner);
+        Step("A rolled-up paddock opens while the pointer rests on it, and only then", RolledUpPaddockPeeks);
         Step("An all-users desktop shortcut can be grouped", GroupSharedItem);
         Step("After a crash, Paddock starts again by itself with its icons", RestartsAfterCrash);
         Step("When Paddock freezes, its watchdog ends it and starts it again", RestartsAfterFreeze);
@@ -144,6 +145,7 @@ internal sealed class SmokeTest
         File.WriteAllText(SettingsFile, $$"""
             {
               "startWithWindows": false,
+              "rollUpExpandMode": "hover",
               "autoSortRules": [
                 { "matchType": "nameGlob", "pattern": "Smoke Routed*", "targetPaddockId": "{{PaddockId}}" }
               ],
@@ -754,6 +756,50 @@ internal sealed class SmokeTest
                         && Math.Abs(double.Parse(width, System.Globalization.CultureInfo.InvariantCulture) - after.Width) <= 2,
             "settings.json to record the new width", TimeSpan.FromSeconds(5), () => $"it says {PaddockSetting("width")}, the window is {after.Width} wide");
         Screenshot("resized");
+    }
+
+    private void RolledUpPaddockPeeks()
+    {
+        MinimiseOtherWindows();
+        var open = PaddockRect;
+        var title = new Point(open.Left + open.Width / 2, open.Top + 14);
+        var away = BareDesktopPoint();
+        bool IsRolledUp() => PaddockRect.Height < 60;
+
+        try
+        {
+            Native.DoubleClick(title);
+            WaitUntil(IsRolledUp, "the paddock to roll up", TimeSpan.FromSeconds(5), () => $"it is {PaddockRect}");
+            WaitUntil(() => PaddockSetting("isRolledUp") == "true", "settings.json to say it is rolled up", TimeSpan.FromSeconds(5));
+
+            // The pointer is still on it: it stays rolled up rather than spring open again.
+            Thread.Sleep(1200);
+            Check(IsRolledUp(), "The paddock opened again under the pointer that had just rolled it up.");
+
+            Native.MoveTo(away);
+            Thread.Sleep(800);
+            Native.MoveTo(title);
+            WaitUntil(() => PaddockRect.Height == open.Height, "the rolled-up paddock to open under the pointer",
+                TimeSpan.FromSeconds(5), () => $"it is {PaddockRect}");
+            Check(PaddockSetting("isRolledUp") == "true", "Looking into a rolled-up paddock changed its saved state.");
+            Check(PaddockItems().Count > 0, "The opened paddock shows no icons.");
+
+            Native.MoveTo(away);
+            WaitUntil(IsRolledUp, "the paddock to roll up again once the pointer has left", TimeSpan.FromSeconds(5));
+        }
+        finally
+        {
+            // Open for good again, whatever happened: the steps that follow need its icons.
+            if (PaddockSetting("isRolledUp") == "true")
+            {
+                Thread.Sleep(700);
+                Native.DoubleClick(title);
+            }
+        }
+
+        WaitUntil(() => PaddockSetting("isRolledUp") == "false" && PaddockRect.Height == open.Height,
+            "the paddock to open again on a double-click", TimeSpan.FromSeconds(5), () => $"it is {PaddockRect}");
+        Native.MoveTo(away);
     }
 
     private void DragIconOut()
