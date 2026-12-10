@@ -7,35 +7,73 @@
              DragOver="Paddock_DragOver"
              DragEnter="Paddock_DragEnter"
              DragLeave="Paddock_DragLeave"
+             Focusable="True"
+             FocusVisualStyle="{x:Null}"
+             IsTabStop="False"
+             MouseEnter="Paddock_MouseEnter"
+             MouseLeave="Paddock_MouseLeave"
+             MouseLeftButtonDown="Paddock_MouseLeftButtonDown"
+             PreviewKeyDown="Paddock_PreviewKeyDown"
              x:Name="Root">
 
     <UserControl.Resources>
-        <!-- Fade-in animation for hover chrome -->
-        <Storyboard x:Key="ShowChrome">
-            <DoubleAnimation Storyboard.TargetName="HoverChrome"
-                             Storyboard.TargetProperty="Opacity"
-                             To="1" Duration="0:0:0.15" />
-        </Storyboard>
-        <Storyboard x:Key="HideChrome">
-            <DoubleAnimation Storyboard.TargetName="HoverChrome"
-                             Storyboard.TargetProperty="Opacity"
-                             To="0" Duration="0:0:0.25" />
-        </Storyboard>
-    </UserControl.Resources>
+        <!-- An invisible strip along an edge (or a corner) that resizes the paddock. -->
+        <Style x:Key="ResizeHandle" TargetType="Border">
+            <Setter Property="Background" Value="Transparent" />
+            <EventSetter Event="MouseLeftButtonDown" Handler="ResizeHandle_MouseLeftButtonDown" />
+            <EventSetter Event="MouseMove" Handler="ResizeHandle_MouseMove" />
+            <EventSetter Event="MouseLeftButtonUp" Handler="ResizeHandle_MouseLeftButtonUp" />
+            <EventSetter Event="LostMouseCapture" Handler="ResizeHandle_LostMouseCapture" />
+        </Style>
 
-    <UserControl.Triggers>
-        <EventTrigger RoutedEvent="Mouse.MouseEnter">
-            <BeginStoryboard Storyboard="{StaticResource ShowChrome}" />
-        </EventTrigger>
-        <EventTrigger RoutedEvent="Mouse.MouseLeave">
-            <BeginStoryboard Storyboard="{StaticResource HideChrome}" />
-        </EventTrigger>
-    </UserControl.Triggers>
+        <!-- The title being edited: part of the paddock, not a white box on top of it. -->
+        <Style x:Key="RenameBox" TargetType="TextBox">
+            <Setter Property="Foreground" Value="{Binding LabelBrush}" />
+            <Setter Property="CaretBrush" Value="{Binding LabelBrush}" />
+            <Setter Property="SelectionBrush" Value="{DynamicResource AccentColor}" />
+            <Setter Property="Background" Value="{Binding IconHoverBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Padding" Value="5,2" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="ContextMenu" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="1.5"
+                                CornerRadius="6">
+                            <ScrollViewer x:Name="PART_ContentHost"
+                                          Margin="{TemplateBinding Padding}"
+                                          VerticalAlignment="Center" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Icons scroll under a thin bar that floats over them rather than taking a column. -->
+        <ControlTemplate x:Key="OverlayScrollViewer" TargetType="ScrollViewer">
+            <Grid Background="{TemplateBinding Background}">
+                <ScrollContentPresenter CanContentScroll="{TemplateBinding CanContentScroll}" />
+                <ScrollBar x:Name="PART_VerticalScrollBar"
+                           HorizontalAlignment="Right"
+                           Margin="0,0,-4,14"
+                           Orientation="Vertical"
+                           Foreground="{Binding TitleBrush}"
+                           Maximum="{TemplateBinding ScrollableHeight}"
+                           ViewportSize="{TemplateBinding ViewportHeight}"
+                           Value="{TemplateBinding VerticalOffset}"
+                           Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}" />
+            </Grid>
+        </ControlTemplate>
+    </UserControl.Resources>
 
     <!-- Right-click menu: short, grouped, and the only way to close a paddock. -->
     <UserControl.ContextMenu>
-        <ContextMenu>
-            <MenuItem Header="Rename" Click="ContextMenu_Rename" />
+        <ContextMenu Opened="ContextMenu_OpenedOrClosed" Closed="ContextMenu_OpenedOrClosed">
+            <MenuItem Header="Rename" InputGestureText="F2" Click="ContextMenu_Rename" />
             <MenuItem Header="Appearance…" Click="ContextMenu_Appearance" />
             <Separator />
             <MenuItem Header="Sort By">
@@ -72,8 +110,10 @@
                       ToolTip="Rules that put new desktop items in a paddock by themselves"
                       Click="ContextMenu_AutoOrganize" />
             <Separator />
-            <MenuItem Header="{Binding RollUpMenuText}" Click="ContextMenu_ToggleRollUp" />
-            <MenuItem Header="Lock Position" IsCheckable="True"
+            <MenuItem Header="{Binding RollUpMenuText}"
+                      ToolTip="Double-clicking the title does the same"
+                      Click="ContextMenu_ToggleRollUp" />
+            <MenuItem Header="Lock Position and Size" IsCheckable="True"
                       IsChecked="{Binding IsLocked}" />
             <MenuItem Header="Keep Visible When Hiding" IsCheckable="True"
                       IsChecked="{Binding ExcludeFromQuickHide}"
@@ -93,12 +133,15 @@
 
         <Grid>
             <!-- Icon grid (hidden when rolled up) -->
-            <ScrollViewer Margin="6,32,6,6"
+            <ScrollViewer x:Name="IconScroller"
+                          Margin="6,32,6,6"
+                          Template="{StaticResource OverlayScrollViewer}"
                           VerticalScrollBarVisibility="Auto"
                           HorizontalScrollBarVisibility="Disabled"
+                          Focusable="False"
                           Background="Transparent"
                           Visibility="{Binding ContentVisibility}">
-                <ItemsControl ItemsSource="{Binding Icons}">
+                <ItemsControl x:Name="IconList" ItemsSource="{Binding Icons}" Focusable="False">
                     <!-- Names each icon for UI Automation (screen readers, and
                          the desktop smoke test) instead of the view model's type name. -->
                     <ItemsControl.ItemContainerStyle>
@@ -117,21 +160,30 @@
                                     Height="{Binding DataContext.IconCellHeight, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                     Margin="2"
                                     CornerRadius="6"
+                                    BorderThickness="1"
                                     MouseLeftButtonDown="Icon_MouseLeftButtonDown"
+                                    MouseLeftButtonUp="Icon_MouseLeftButtonUp"
                                     MouseRightButtonUp="Icon_RightClick"
                                     MouseMove="Icon_MouseMove"
-                                    Cursor="Hand"
-                                    ToolTip="{Binding ToolTipText}">
-                                <!-- Background lives in the style so the hover
-                                     trigger is not overridden by a local value. -->
+                                    ToolTip="{Binding ToolTipText}"
+                                    ToolTipService.InitialShowDelay="700">
+                                <!-- Background lives in the style so the triggers
+                                     are not overridden by a local value. -->
                                 <Border.Style>
                                     <Style TargetType="Border">
                                         <Setter Property="Background" Value="Transparent" />
+                                        <Setter Property="BorderBrush" Value="Transparent" />
                                         <Style.Triggers>
                                             <Trigger Property="IsMouseOver" Value="True">
                                                 <Setter Property="Background"
                                                         Value="{Binding DataContext.IconHoverBrush, RelativeSource={RelativeSource AncestorType=UserControl}}" />
                                             </Trigger>
+                                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                <Setter Property="Background"
+                                                        Value="{Binding DataContext.IconSelectedBrush, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                                                <Setter Property="BorderBrush"
+                                                        Value="{Binding DataContext.IconSelectedEdgeBrush, RelativeSource={RelativeSource AncestorType=UserControl}}" />
+                                            </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
                                 </Border.Style>
@@ -141,7 +193,7 @@
                                            Width="{Binding DataContext.IconPixelSize, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                            Height="{Binding DataContext.IconPixelSize, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                            HorizontalAlignment="Center"
-                                           Margin="0,8,0,4"
+                                           Margin="0,7,0,4"
                                            RenderOptions.BitmapScalingMode="HighQuality" />
 
                                     <TextBlock Text="{Binding DisplayName}"
@@ -151,7 +203,7 @@
                                                LineHeight="{Binding DataContext.LabelLineHeight, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                MaxHeight="{Binding DataContext.LabelMaxHeight, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                FontWeight="Regular"
-                                               Margin="3,0"
+                                               Margin="2,0"
                                                TextAlignment="Center"
                                                TextWrapping="Wrap"
                                                TextTrimming="CharacterEllipsis" />
@@ -184,9 +236,25 @@
                     MouseLeftButtonDown="TitleBar_MouseLeftButtonDown"
                     MouseMove="TitleBar_MouseMove"
                     MouseLeftButtonUp="TitleBar_MouseLeftButtonUp"
-                    Cursor="SizeAll">
+                    LostMouseCapture="TitleBar_LostMouseCapture">
+                <!-- A locked paddock does not offer to move. -->
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Cursor" Value="SizeAll" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsLocked}" Value="True">
+                                <Setter Property="Cursor" Value="Arrow" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
 
                 <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
                     <!-- Title text (visibility controlled by mode) -->
                     <TextBlock x:Name="TitleText"
                                Text="{Binding Title}"
@@ -194,18 +262,36 @@
                                FontFamily="{Binding TextFontFamily}"
                                FontSize="12"
                                FontWeight="Medium"
-                               Margin="14,0,14,0"
+                               Margin="14,0,8,0"
                                VerticalAlignment="Center"
                                HorizontalAlignment="Left"
                                TextTrimming="CharacterEllipsis"
                                Visibility="Visible" />
 
+                    <!-- Padlock: why this paddock will not move or resize. Shown with the hover chrome. -->
+                    <Path x:Name="LockGlyph"
+                          Grid.Column="1"
+                          Opacity="0"
+                          Width="9" Height="11"
+                          Margin="0,0,13,0"
+                          Stretch="Uniform"
+                          VerticalAlignment="Center"
+                          Fill="{Binding TitleBrush}"
+                          Visibility="{Binding LockGlyphVisibility}"
+                          ToolTip="Locked — right-click to unlock"
+                          Data="M3,5 V3.5 A3,3 0 0 1 9,3.5 V5 H10 A1,1 0 0 1 11,6 V12 A1,1 0 0 1 10,13 H2 A1,1 0 0 1 1,12 V6 A1,1 0 0 1 2,5 Z M4.5,5 H7.5 V3.5 A1.5,1.5 0 0 0 4.5,3.5 Z" />
+
                     <!-- Inline rename textbox (shown during rename) -->
                     <TextBox x:Name="RenameBox"
+                             Grid.ColumnSpan="2"
+                             Style="{StaticResource RenameBox}"
                              Text="{Binding RenameText, UpdateSourceTrigger=PropertyChanged}"
+                             AutomationProperties.Name="Paddock name"
                              FontFamily="{Binding TextFontFamily}"
                              FontSize="12"
-                             Margin="10,4,10,4"
+                             MaxLength="80"
+                             Margin="8,4,8,4"
+                             Cursor="IBeam"
                              VerticalAlignment="Center"
                              Visibility="Collapsed"
                              KeyDown="RenameBox_KeyDown"
@@ -214,13 +300,12 @@
             </Border>
 
             <!-- Hover-only chrome: the resize grip dots -->
-            <Grid x:Name="HoverChrome" Opacity="0">
+            <Grid x:Name="HoverChrome" Opacity="0" IsHitTestVisible="False">
                 <Canvas Width="12" Height="12"
                         HorizontalAlignment="Right"
                         VerticalAlignment="Bottom"
                         Margin="0,0,6,6"
-                        IsHitTestVisible="False"
-                        Visibility="{Binding ContentVisibility}">
+                        Visibility="{Binding VerticalResizeVisibility}">
                     <Ellipse Width="2.5" Height="2.5" Fill="{Binding TitleBrush}" Canvas.Left="9" Canvas.Top="9" />
                     <Ellipse Width="2.5" Height="2.5" Fill="{Binding TitleBrush}" Canvas.Left="4.5" Canvas.Top="9" />
                     <Ellipse Width="2.5" Height="2.5" Fill="{Binding TitleBrush}" Canvas.Left="9" Canvas.Top="4.5" />
@@ -242,19 +327,26 @@
                    HorizontalOffset="4"
                    StaysOpen="False"
                    AllowsTransparency="True"
-                   PopupAnimation="Fade">
+                   PopupAnimation="Fade"
+                   Opened="AppearancePopup_OpenedOrClosed"
+                   Closed="AppearancePopup_OpenedOrClosed">
                 <views:AppearancePanel />
             </Popup>
 
-            <!-- Resize thumb (invisible, always hit-testable) -->
-            <Thumb HorizontalAlignment="Right"
-                   VerticalAlignment="Bottom"
-                   Width="18" Height="18"
-                   Cursor="SizeNWSE"
-                   Opacity="0"
-                   Visibility="{Binding ContentVisibility}"
-                   DragDelta="ResizeGrip_DragDelta"
-                   DragCompleted="ResizeGrip_DragCompleted" />
+            <!-- Resize from any edge or corner (not while locked). Tag names the edges a handle drags. -->
+            <Grid Visibility="{Binding ResizeHandleVisibility}">
+                <Border Style="{StaticResource ResizeHandle}" Tag="Left" Width="6" HorizontalAlignment="Left" Cursor="SizeWE" />
+                <Border Style="{StaticResource ResizeHandle}" Tag="Right" Width="6" HorizontalAlignment="Right" Cursor="SizeWE" />
+
+                <Grid Visibility="{Binding VerticalResizeVisibility}">
+                    <Border Style="{StaticResource ResizeHandle}" Tag="Top" Height="5" VerticalAlignment="Top" Cursor="SizeNS" />
+                    <Border Style="{StaticResource ResizeHandle}" Tag="Bottom" Height="6" VerticalAlignment="Bottom" Cursor="SizeNS" />
+                    <Border Style="{StaticResource ResizeHandle}" Tag="Left,Top" Width="14" Height="14" HorizontalAlignment="Left" VerticalAlignment="Top" Cursor="SizeNWSE" />
+                    <Border Style="{StaticResource ResizeHandle}" Tag="Right,Top" Width="14" Height="14" HorizontalAlignment="Right" VerticalAlignment="Top" Cursor="SizeNESW" />
+                    <Border Style="{StaticResource ResizeHandle}" Tag="Left,Bottom" Width="14" Height="14" HorizontalAlignment="Left" VerticalAlignment="Bottom" Cursor="SizeNESW" />
+                    <Border Style="{StaticResource ResizeHandle}" Tag="Right,Bottom" Width="18" Height="18" HorizontalAlignment="Right" VerticalAlignment="Bottom" Cursor="SizeNWSE" />
+                </Grid>
+            </Grid>
         </Grid>
     </Border>
 </UserControl>

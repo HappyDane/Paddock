@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using Microsoft.Win32;
+using Paddock.App.Helpers;
 using Paddock.App.ViewModels;
 using Paddock.Core.Services;
 
@@ -21,6 +22,7 @@ public partial class AutoOrganizeWindow : Window
     private AutoOrganizeWindow(string? paddockId)
     {
         InitializeComponent();
+        WindowTheme.Follow(this);
 
         _viewModel = new AutoOrganizeViewModel((App)Application.Current, paddockId);
         DataContext = _viewModel;
@@ -53,6 +55,9 @@ public partial class AutoOrganizeWindow : Window
         {
             if (paddockId is not null)
                 existing._viewModel.DefaultTargetId = paddockId;
+
+            if (existing.WindowState == WindowState.Minimized)
+                existing.WindowState = WindowState.Normal;
 
             existing.Activate();
             return;

@@ -7,8 +7,8 @@
     <AssemblyName>Paddock</AssemblyName>
     <!-- Program.Main runs the crash watchdog and restore-all before WPF loads. -->
     <StartupObject>Paddock.App.Program</StartupObject>
-    <!-- Uncomment when assets/tray-icon.ico is added -->
-    <!-- <ApplicationIcon>..\..\assets\tray-icon.ico</ApplicationIcon> -->
+    <!-- Drawn by tools/make-icon.py. -->
+    <ApplicationIcon>..\..\assets\paddock.ico</ApplicationIcon>
   </PropertyGroup>
 
   <!-- Single-file publish settings (activated via publish profile or CLI) -->
@@ -22,6 +22,11 @@
   <!-- WinForms assembly for NotifyIcon (tray icon) without implicit usings -->
   <ItemGroup>
     <FrameworkReference Include="Microsoft.WindowsDesktop.App.WindowsForms" />
+  </ItemGroup>
+
+  <!-- The same icon for the tray and for window title bars (pack://application:,,,/Resources/paddock.ico). -->
+  <ItemGroup>
+    <Resource Include="..\..\assets\paddock.ico" Link="Resources\paddock.ico" />
   </ItemGroup>
 
   <ItemGroup>

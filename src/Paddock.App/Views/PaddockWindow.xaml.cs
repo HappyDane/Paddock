@@ -37,6 +37,10 @@ public partial class PaddockWindow : Window
 
         _viewModel.PropertyChanged += OnViewModelPropertyChanged;
         SizeChanged += (_, _) => UpdateGlassRegion();
+
+        // As on the desktop: a selection belongs to the paddock being worked
+        // in, and goes when the user turns to something else.
+        Deactivated += (_, _) => _viewModel.ClearSelection();
     }
 
     public PaddockViewModel ViewModel => _viewModel;
@@ -50,6 +54,35 @@ public partial class PaddockWindow : Window
         var handle = new WindowInteropHelper(this).Handle;
         if (handle != IntPtr.Zero)
             _shellHook.SendToDesktopLevel(handle);
+    }
+
+    /// <summary>
+    /// Moves and resizes the window in one step (screen coordinates, DIPs),
+    /// for following the pointer while the paddock is dragged or resized.
+    /// Setting Left, Top, Width and Height one by one would move it up to four
+    /// times per mouse move, which shows as a wobble on the far edges.
+    /// </summary>
+    public void SetScreenBounds(double x, double y, double width, double height)
+    {
+        if (_source?.CompositionTarget is { } target)
+        {
+            var toDevice = target.TransformToDevice;
+
+            if (WindowStyles.SetBounds(
+                    _source.Handle,
+                    (int)Math.Round(x * toDevice.M11),
+                    (int)Math.Round(y * toDevice.M22),
+                    (int)Math.Round(width * toDevice.M11),
+                    (int)Math.Round(height * toDevice.M22)))
+            {
+                return;
+            }
+        }
+
+        Left = x;
+        Top = y;
+        Width = width;
+        Height = height;
     }
 
     /// <summary>Moves and resizes the window to match the model.</summary>

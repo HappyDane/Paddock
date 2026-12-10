@@ -1,0 +1,187 @@
+<Window x:Class="Paddock.App.Views.WelcomeWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Paddock Quick Guide"
+        Style="{StaticResource AppWindow}"
+        Width="540"
+        SizeToContent="Height"
+        WindowStartupLocation="CenterScreen"
+        WindowStyle="SingleBorderWindow"
+        ResizeMode="NoResize">
+
+    <!--
+        The first thing a new user sees, and the Quick Guide after that. Paddock
+        has no main window and its best gestures (right-drag to draw,
+        double-click to hide) are invisible until someone says so — this says so.
+    -->
+    <Window.Resources>
+        <!-- The tile a step's drawing sits on. -->
+        <Style x:Key="StepTile" TargetType="Border">
+            <Setter Property="Width" Value="40" />
+            <Setter Property="Height" Value="40" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Background" Value="{DynamicResource SegmentBackground}" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+            <Setter Property="Margin" Value="0,1,14,0" />
+        </Style>
+
+        <Style x:Key="StepDrawing" TargetType="Path">
+            <Setter Property="Stroke" Value="{DynamicResource AccentColor}" />
+            <Setter Property="StrokeThickness" Value="1.7" />
+            <Setter Property="StrokeStartLineCap" Value="Round" />
+            <Setter Property="StrokeEndLineCap" Value="Round" />
+            <Setter Property="StrokeLineJoin" Value="Round" />
+            <Setter Property="Width" Value="22" />
+            <Setter Property="Height" Value="22" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
+        <Style x:Key="StepTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+        </Style>
+
+        <Style x:Key="StepText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="LineHeight" Value="18" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+            <Setter Property="Margin" Value="0,2,0,0" />
+        </Style>
+
+        <Style x:Key="Step" TargetType="DockPanel">
+            <Setter Property="Margin" Value="0,0,0,16" />
+        </Style>
+    </Window.Resources>
+
+    <StackPanel Margin="28,24,28,20">
+
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,22">
+            <Image Source="pack://application:,,,/Resources/paddock.ico" Width="44" Height="44" Margin="0,0,14,0" />
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock x:Name="Heading" Text="Welcome to Paddock" Style="{StaticResource WindowTitle}" />
+                <TextBlock x:Name="Subheading"
+                           Text="Group your desktop icons into tidy areas. Here is how."
+                           Style="{StaticResource WindowSubtitle}" />
+            </StackPanel>
+        </StackPanel>
+
+        <DockPanel Style="{StaticResource Step}">
+            <Border Style="{StaticResource StepTile}">
+                <!-- A rectangle being drawn, corner to corner. -->
+                <Path Style="{StaticResource StepDrawing}"
+                      StrokeDashArray="2.2 2"
+                      Data="M 2,3 H 20 V 19 H 2 Z" />
+            </Border>
+            <StackPanel>
+                <TextBlock Text="Draw a paddock" Style="{StaticResource StepTitle}" />
+                <TextBlock Style="{StaticResource StepText}">
+                    Hold the <Bold>right mouse button</Bold> on an empty part of the desktop and drag.
+                    Icons you draw over move in. A plain right-click still opens the desktop menu.
+                </TextBlock>
+            </StackPanel>
+        </DockPanel>
+
+        <DockPanel Style="{StaticResource Step}">
+            <Border Style="{StaticResource StepTile}">
+                <!-- An arrow into a tray. -->
+                <Path Style="{StaticResource StepDrawing}"
+                      Data="M 11,1 V 12 M 6.5,8 L 11,12.5 L 15.5,8 M 2,14 V 20 H 20 V 14" />
+            </Border>
+            <StackPanel>
+                <TextBlock Text="Drag icons in and out" Style="{StaticResource StepTitle}" />
+                <TextBlock Style="{StaticResource StepText}">
+                    Drop icons, files and folders on a paddock; drag them out to put them back on the desktop.
+                    Double-click opens them. Ctrl and Shift select several, and the arrow keys and Enter work too.
+                </TextBlock>
+            </StackPanel>
+        </DockPanel>
+
+        <DockPanel Style="{StaticResource Step}">
+            <Border Style="{StaticResource StepTile}">
+                <!-- Arrows pointing out of a corner: move and resize. -->
+                <Path Style="{StaticResource StepDrawing}"
+                      Data="M 3,3 L 19,19 M 3,9 V 3 H 9 M 13,19 H 19 V 13" />
+            </Border>
+            <StackPanel>
+                <TextBlock Text="Move, resize, roll up" Style="{StaticResource StepTitle}" />
+                <TextBlock Style="{StaticResource StepText}">
+                    Drag a paddock by its title, and resize it from any edge or corner. Paddocks snap to each
+                    other — hold <Bold>Alt</Bold> to place one freely. Double-click the title to roll it up.
+                </TextBlock>
+            </StackPanel>
+        </DockPanel>
+
+        <DockPanel Style="{StaticResource Step}">
+            <Border Style="{StaticResource StepTile}">
+                <!-- Sliders. -->
+                <Path Style="{StaticResource StepDrawing}"
+                      Data="M 2,6 H 20 M 2,16 H 20 M 7,3.5 V 8.5 M 15,13.5 V 18.5" />
+            </Border>
+            <StackPanel>
+                <TextBlock Text="Right-click a paddock for everything else" Style="{StaticResource StepTitle}" />
+                <TextBlock Style="{StaticResource StepText}">
+                    Rename it (or press F2), sort it, lock it in place, give it a colour or frosted glass,
+                    and set rules that file new desktop items into it by themselves.
+                </TextBlock>
+            </StackPanel>
+        </DockPanel>
+
+        <DockPanel Style="{StaticResource Step}">
+            <Border Style="{StaticResource StepTile}">
+                <!-- An eye. -->
+                <Path Style="{StaticResource StepDrawing}"
+                      Data="M 1,11 C 5,4 17,4 21,11 C 17,18 5,18 1,11 Z M 11,8 A 3,3 0 1 1 10.99,8" />
+            </Border>
+            <StackPanel>
+                <TextBlock Text="Hide it all for a clear desktop" Style="{StaticResource StepTitle}" />
+                <TextBlock x:Name="HideText" Style="{StaticResource StepText}" />
+            </StackPanel>
+        </DockPanel>
+
+        <DockPanel Style="{StaticResource Step}" Margin="0,0,0,20">
+            <Border Style="{StaticResource StepTile}">
+                <!-- The taskbar corner, with Paddock's dot in it. -->
+                <Path Style="{StaticResource StepDrawing}"
+                      Data="M 1,5 H 21 V 17 H 1 Z M 5,11 H 9 M 16,10.5 A 0.6,0.6 0 1 1 15.99,10.5" />
+            </Border>
+            <StackPanel>
+                <TextBlock Text="Paddock lives by the clock" Style="{StaticResource StepTitle}" />
+                <TextBlock x:Name="TrayText" Style="{StaticResource StepText}" />
+            </StackPanel>
+        </DockPanel>
+
+        <Border Style="{StaticResource Card}" Padding="16,10" Margin="0,0,0,20">
+            <Grid>
+                <StackPanel VerticalAlignment="Center" Margin="0,0,56,0">
+                    <TextBlock Text="Start with Windows" Style="{StaticResource RowTitle}" />
+                    <TextBlock Text="Icons in paddocks are on screen only while Paddock runs, so this is best left on."
+                               Style="{StaticResource RowDetail}" />
+                </StackPanel>
+                <CheckBox x:Name="StartupSwitch"
+                          Style="{StaticResource Switch}"
+                          AutomationProperties.Name="Start with Windows"
+                          Click="Startup_Click" />
+            </Grid>
+        </Border>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button x:Name="CloseButton"
+                    Style="{StaticResource PlainButton}"
+                    Content="Close"
+                    MinWidth="84"
+                    IsCancel="True"
+                    Click="Close_Click" />
+            <Button x:Name="DrawButton"
+                    Style="{StaticResource AccentButton}"
+                    Content="Draw a Paddock"
+                    MinWidth="130"
+                    Margin="8,0,0,0"
+                    IsDefault="True"
+                    ToolTip="Dims the screen so you can drag out a new paddock"
+                    Click="Draw_Click" />
+        </StackPanel>
+    </StackPanel>
+</Window>

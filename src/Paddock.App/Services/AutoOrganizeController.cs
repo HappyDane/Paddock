@@ -1,4 +1,5 @@
 using System.Windows;
+using Paddock.App.Views;
 using Paddock.Core.Models;
 using Paddock.Core.Services;
 using Paddock.Shell;
@@ -118,22 +119,22 @@ internal sealed class AutoOrganizeController : IDisposable
 
         if (plan.Count == 0)
         {
-            Show(owner, "Nothing on the desktop matches a rule right now.", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageDialog.Inform("Nothing to organize", "Nothing on the desktop matches a rule right now.", owner);
             return;
         }
 
         var lines = plan
             .GroupBy(p => p.Rule.TargetPaddockId)
-            .Select(g => $"  •  {g.Count()} into \"{_app.PaddockManager.GetPaddock(g.Key)?.Title}\"");
+            .Select(g => $"•  {g.Count()} into \"{_app.PaddockManager.GetPaddock(g.Key)?.Title}\"");
 
-        var answer = Show(
-            owner,
-            $"Move {plan.Count} desktop item(s)?\n\n{string.Join("\n", lines)}\n\n" +
-            "They leave the desktop for these paddocks, and come back if you drag them out or close the paddock.",
-            MessageBoxButton.OKCancel,
-            MessageBoxImage.Question);
+        var confirmed = MessageDialog.Confirm(
+            plan.Count == 1 ? "Move 1 desktop item?" : $"Move {plan.Count} desktop items?",
+            $"{string.Join("\n", lines)}\n\n" +
+            "They leave the desktop for these paddocks, and come back when you drag them out or close the paddock.",
+            confirm: "Move",
+            owner: owner);
 
-        if (answer == MessageBoxResult.OK)
+        if (confirmed)
             Apply(plan);
     }
 
@@ -154,9 +155,4 @@ internal sealed class AutoOrganizeController : IDisposable
 
             Apply(Plan(items));
         });
-
-    private static MessageBoxResult Show(Window? owner, string text, MessageBoxButton buttons, MessageBoxImage image)
-        => owner is null
-            ? MessageBox.Show(text, "Paddock", buttons, image)
-            : MessageBox.Show(owner, text, "Paddock", buttons, image);
 }

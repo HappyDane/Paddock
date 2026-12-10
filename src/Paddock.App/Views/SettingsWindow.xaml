@@ -1,339 +1,285 @@
 <Window x:Class="Paddock.App.Views.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Paddock"
-        Width="420" Height="700"
+        Title="Paddock Settings"
+        Style="{StaticResource AppWindow}"
+        Width="480" Height="720"
+        MinWidth="440" MinHeight="420"
         WindowStartupLocation="CenterScreen"
         WindowStyle="SingleBorderWindow"
-        ResizeMode="NoResize"
-        Background="{DynamicResource SettingsBackground}">
+        ResizeMode="CanResize"
+        PreviewKeyDown="Window_PreviewKeyDown">
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto"
-                  Padding="24,20">
-        <StackPanel>
+    <Window.Resources>
+        <!-- A settings row: text on the left, its control on the right. -->
+        <Style x:Key="Row" TargetType="Grid">
+            <Setter Property="MinHeight" Value="52" />
+        </Style>
 
-            <!-- App title -->
-            <TextBlock Text="Paddock"
-                       FontFamily="Segoe UI Variable, Segoe UI"
-                       FontSize="24"
-                       FontWeight="SemiBold"
-                       Foreground="{DynamicResource TextPrimary}"
-                       Margin="0,0,0,4" />
-            <TextBlock Text="Desktop Organizer"
-                       FontFamily="Segoe UI Variable, Segoe UI"
-                       FontSize="13"
-                       Foreground="{DynamicResource TextSecondary}"
-                       Margin="0,0,0,24" />
+        <Style x:Key="RowText" TargetType="StackPanel">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,8,16,8" />
+        </Style>
 
-            <!-- General section -->
-            <TextBlock Text="GENERAL"
-                       FontFamily="Segoe UI Variable, Segoe UI"
-                       FontSize="11"
-                       FontWeight="Medium"
-                       Foreground="{DynamicResource TextTertiary}"
-                       Margin="14,0,0,6" />
+        <Style x:Key="SliderValue" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondary}" />
+            <Setter Property="Width" Value="40" />
+            <Setter Property="TextAlignment" Value="Right" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
 
-            <Border Background="{DynamicResource SettingsCardBackground}"
-                    CornerRadius="12"
-                    Padding="16,4"
-                    Margin="0,0,0,20">
+        <!-- The shortcut, as a key cap you click to change. -->
+        <Style x:Key="HotkeyButton" TargetType="Button" BasedOn="{StaticResource PlainButton}">
+            <Setter Property="MinWidth" Value="104" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsRecordingHotkey}" Value="True">
+                    <Setter Property="BorderBrush" Value="{DynamicResource AccentColor}" />
+                    <Setter Property="FontWeight" Value="Normal" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="HotkeyDetail" TargetType="TextBlock" BasedOn="{StaticResource RowDetail}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding HotkeyHasProblem}" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource WarningText}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+        <StackPanel Margin="24,20,24,18">
+
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,22">
+                <Image Source="pack://application:,,,/Resources/paddock.ico" Width="40" Height="40" Margin="0,0,14,0" />
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="Paddock" Style="{StaticResource WindowTitle}" />
+                    <TextBlock Text="Changes apply as you make them" Style="{StaticResource WindowSubtitle}" FontSize="12" />
+                </StackPanel>
+            </StackPanel>
+
+            <!-- General -->
+            <TextBlock Text="GENERAL" Style="{StaticResource SectionHeading}" />
+            <Border Style="{StaticResource Card}" Margin="0,0,0,20">
                 <StackPanel>
-                    <Grid Height="44">
-                        <TextBlock Text="Start with Windows"
-                                   FontFamily="Segoe UI Variable, Segoe UI"
-                                   FontSize="14"
-                                   Foreground="{DynamicResource TextPrimary}"
-                                   VerticalAlignment="Center" />
-                        <CheckBox HorizontalAlignment="Right"
-                                  VerticalAlignment="Center"
+                    <Grid Style="{StaticResource Row}">
+                        <StackPanel Style="{StaticResource RowText}">
+                            <TextBlock Text="Start with Windows" Style="{StaticResource RowTitle}" />
+                            <TextBlock Text="Your paddocks are there as soon as you sign in" Style="{StaticResource RowDetail}" />
+                        </StackPanel>
+                        <CheckBox Style="{StaticResource Switch}"
+                                  AutomationProperties.Name="Start with Windows"
                                   IsChecked="{Binding StartWithWindows}" />
                     </Grid>
 
-                    <Rectangle Height="0.5" Fill="{DynamicResource Separator}" Margin="-16,0" />
+                    <Rectangle Style="{StaticResource RowDivider}" />
 
-                    <Grid Height="44">
-                        <TextBlock Text="Theme"
-                                   FontFamily="Segoe UI Variable, Segoe UI"
-                                   FontSize="14"
-                                   Foreground="{DynamicResource TextPrimary}"
-                                   VerticalAlignment="Center" />
-                        <ComboBox HorizontalAlignment="Right"
-                                  VerticalAlignment="Center"
-                                  Width="100"
-                                  SelectedValue="{Binding GlobalTheme}"
-                                  SelectedValuePath="Content">
-                            <ComboBoxItem Content="dark" />
-                            <ComboBoxItem Content="light" />
-                        </ComboBox>
+                    <Grid Style="{StaticResource Row}">
+                        <StackPanel Style="{StaticResource RowText}">
+                            <TextBlock Text="Theme" Style="{StaticResource RowTitle}" />
+                            <TextBlock Text="For menus, panels and Paddock's windows" Style="{StaticResource RowDetail}" />
+                        </StackPanel>
+                        <ComboBox HorizontalAlignment="Right" VerticalAlignment="Center" Width="150"
+                                  AutomationProperties.Name="Theme"
+                                  ItemsSource="{Binding Themes}"
+                                  DisplayMemberPath="Label"
+                                  SelectedValuePath="Value"
+                                  SelectedValue="{Binding GlobalTheme}" />
                     </Grid>
                 </StackPanel>
             </Border>
 
-            <!-- Behavior section -->
-            <TextBlock Text="BEHAVIOR"
-                       FontFamily="Segoe UI Variable, Segoe UI"
-                       FontSize="11"
-                       FontWeight="Medium"
-                       Foreground="{DynamicResource TextTertiary}"
-                       Margin="14,0,0,6" />
-
-            <Border Background="{DynamicResource SettingsCardBackground}"
-                    CornerRadius="12"
-                    Padding="16,4"
-                    Margin="0,0,0,20">
+            <!-- Show and hide -->
+            <TextBlock Text="SHOW AND HIDE" Style="{StaticResource SectionHeading}" />
+            <Border Style="{StaticResource Card}" Margin="0,0,0,20">
                 <StackPanel>
-                    <Grid Height="44">
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="Quick Hide"
-                                       FontFamily="Segoe UI Variable, Segoe UI"
-                                       FontSize="14"
-                                       Foreground="{DynamicResource TextPrimary}" />
-                            <TextBlock Text="Ctrl+F12 hides and shows your paddocks"
-                                       FontFamily="Segoe UI Variable, Segoe UI"
-                                       FontSize="11"
-                                       Foreground="{DynamicResource TextTertiary}"
-                                       Margin="0,1,0,0" />
+                    <Grid Style="{StaticResource Row}">
+                        <StackPanel Style="{StaticResource RowText}">
+                            <TextBlock Text="Keyboard shortcut" Style="{StaticResource RowTitle}" />
+                            <TextBlock Text="{Binding HotkeyDetail}" Style="{StaticResource HotkeyDetail}" />
                         </StackPanel>
-                        <CheckBox HorizontalAlignment="Right"
-                                  VerticalAlignment="Center"
-                                  IsChecked="{Binding QuickHideEnabled}" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <Button x:Name="HotkeyButton"
+                                    Style="{StaticResource HotkeyButton}"
+                                    Content="{Binding HotkeyText}"
+                                    IsEnabled="{Binding QuickHideEnabled}"
+                                    AutomationProperties.Name="Change keyboard shortcut"
+                                    ToolTip="Click, then press the shortcut you want"
+                                    Margin="0,0,12,0"
+                                    Click="Hotkey_Click"
+                                    LostKeyboardFocus="Hotkey_LostFocus" />
+                            <CheckBox Style="{StaticResource Switch}"
+                                      AutomationProperties.Name="Keyboard shortcut"
+                                      IsChecked="{Binding QuickHideEnabled}" />
+                        </StackPanel>
                     </Grid>
 
-                    <Rectangle Height="0.5" Fill="{DynamicResource Separator}" Margin="-16,0" />
+                    <Rectangle Style="{StaticResource RowDivider}" />
 
-                    <Grid Height="52">
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="Double-click Desktop"
-                                       FontFamily="Segoe UI Variable, Segoe UI"
-                                       FontSize="14"
-                                       Foreground="{DynamicResource TextPrimary}" />
-                            <TextBlock Text="Double-click empty desktop to hide or show paddocks"
-                                       FontFamily="Segoe UI Variable, Segoe UI"
-                                       FontSize="11"
-                                       Foreground="{DynamicResource TextTertiary}"
-                                       Margin="0,1,0,0" />
+                    <Grid Style="{StaticResource Row}">
+                        <StackPanel Style="{StaticResource RowText}">
+                            <TextBlock Text="Double-click the desktop" Style="{StaticResource RowTitle}" />
+                            <TextBlock Text="Double-click an empty spot to hide your paddocks, and again to show them" Style="{StaticResource RowDetail}" />
                         </StackPanel>
-                        <CheckBox HorizontalAlignment="Right"
-                                  VerticalAlignment="Center"
+                        <CheckBox Style="{StaticResource Switch}"
                                   AutomationProperties.Name="Double-click Desktop"
                                   IsChecked="{Binding DoubleClickToHide}" />
                     </Grid>
 
-                    <Rectangle Height="0.5" Fill="{DynamicResource Separator}" Margin="-16,0" />
+                    <Rectangle Style="{StaticResource RowDivider}" />
 
-                    <Grid Height="52">
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="Hide Desktop Icons Too"
-                                       FontFamily="Segoe UI Variable, Segoe UI"
-                                       FontSize="14"
-                                       Foreground="{DynamicResource TextPrimary}" />
-                            <TextBlock Text="Hiding paddocks also hides the icons on the desktop"
-                                       FontFamily="Segoe UI Variable, Segoe UI"
-                                       FontSize="11"
-                                       Foreground="{DynamicResource TextTertiary}"
-                                       Margin="0,1,0,0" />
+                    <Grid Style="{StaticResource Row}">
+                        <StackPanel Style="{StaticResource RowText}">
+                            <TextBlock Text="Hide desktop icons too" Style="{StaticResource RowTitle}" />
+                            <TextBlock Text="Hiding paddocks also hides the icons left on the desktop" Style="{StaticResource RowDetail}" />
                         </StackPanel>
-                        <CheckBox HorizontalAlignment="Right"
-                                  VerticalAlignment="Center"
+                        <CheckBox Style="{StaticResource Switch}"
+                                  AutomationProperties.Name="Hide desktop icons too"
                                   IsChecked="{Binding QuickHideDesktopIcons}" />
                     </Grid>
+                </StackPanel>
+            </Border>
 
-                    <Rectangle Height="0.5" Fill="{DynamicResource Separator}" Margin="-16,0" />
-
-                    <Grid Height="52">
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="Auto-Organize"
-                                       FontFamily="Segoe UI Variable, Segoe UI"
-                                       FontSize="14"
-                                       Foreground="{DynamicResource TextPrimary}" />
-                            <TextBlock Text="Rules that put new desktop items in paddocks"
-                                       FontFamily="Segoe UI Variable, Segoe UI"
-                                       FontSize="11"
-                                       Foreground="{DynamicResource TextTertiary}"
-                                       Margin="0,1,0,0" />
+            <!-- Arranging -->
+            <TextBlock Text="ARRANGING" Style="{StaticResource SectionHeading}" />
+            <Border Style="{StaticResource Card}" Margin="0,0,0,20">
+                <StackPanel>
+                    <Grid Style="{StaticResource Row}">
+                        <StackPanel Style="{StaticResource RowText}">
+                            <TextBlock Text="Draw on the desktop" Style="{StaticResource RowTitle}" />
+                            <TextBlock Text="Hold the right mouse button on an empty spot and drag to draw a paddock" Style="{StaticResource RowDetail}" />
                         </StackPanel>
-                        <Button Content="Rules…"
-                                HorizontalAlignment="Right"
-                                VerticalAlignment="Center"
-                                Padding="12,3"
-                                Click="AutoOrganize_Click" />
-                    </Grid>
-
-                    <Rectangle Height="0.5" Fill="{DynamicResource Separator}" Margin="-16,0" />
-
-                    <Grid Height="52">
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="Draw on Desktop"
-                                       FontFamily="Segoe UI Variable, Segoe UI"
-                                       FontSize="14"
-                                       Foreground="{DynamicResource TextPrimary}" />
-                            <TextBlock Text="Right-drag on empty desktop to create a paddock"
-                                       FontFamily="Segoe UI Variable, Segoe UI"
-                                       FontSize="11"
-                                       Foreground="{DynamicResource TextSecondary}" />
-                        </StackPanel>
-                        <CheckBox HorizontalAlignment="Right"
-                                  VerticalAlignment="Center"
+                        <CheckBox Style="{StaticResource Switch}"
+                                  AutomationProperties.Name="Draw on the desktop"
                                   IsChecked="{Binding DrawOnDesktop}" />
                     </Grid>
 
-                    <Rectangle Height="0.5" Fill="{DynamicResource Separator}" Margin="-16,0" />
+                    <Rectangle Style="{StaticResource RowDivider}" />
 
-                    <Grid Height="44">
-                        <TextBlock Text="Snap to Edges"
-                                   FontFamily="Segoe UI Variable, Segoe UI"
-                                   FontSize="14"
-                                   Foreground="{DynamicResource TextPrimary}"
-                                   VerticalAlignment="Center" />
-                        <CheckBox HorizontalAlignment="Right"
-                                  VerticalAlignment="Center"
+                    <Grid Style="{StaticResource Row}">
+                        <StackPanel Style="{StaticResource RowText}">
+                            <TextBlock Text="Snap into place" Style="{StaticResource RowTitle}" />
+                            <TextBlock Text="Paddocks line up with each other and the screen edges. Hold Alt to place one freely." Style="{StaticResource RowDetail}" />
+                        </StackPanel>
+                        <CheckBox Style="{StaticResource Switch}"
+                                  AutomationProperties.Name="Snap into place"
                                   IsChecked="{Binding SnapEnabled}" />
                     </Grid>
 
-                    <Rectangle Height="0.5" Fill="{DynamicResource Separator}" Margin="-16,0" />
+                    <Rectangle Style="{StaticResource RowDivider}" />
 
-                    <Grid Height="52">
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="Roll-Up Expand"
-                                       FontFamily="Segoe UI Variable, Segoe UI"
-                                       FontSize="14"
-                                       Foreground="{DynamicResource TextPrimary}" />
-                            <TextBlock Text="How collapsed zones re-expand"
-                                       FontFamily="Segoe UI Variable, Segoe UI"
-                                       FontSize="11"
-                                       Foreground="{DynamicResource TextTertiary}"
-                                       Margin="0,1,0,0" />
+                    <Grid Style="{StaticResource Row}" IsEnabled="{Binding SnapEnabled}">
+                        <StackPanel Style="{StaticResource RowText}">
+                            <TextBlock Text="Spacing" Style="{StaticResource RowTitle}" />
+                            <TextBlock Text="The gap snapping keeps between paddocks" Style="{StaticResource RowDetail}" />
                         </StackPanel>
-                        <ComboBox HorizontalAlignment="Right"
-                                  VerticalAlignment="Center"
-                                  Width="100"
-                                  SelectedValue="{Binding RollUpExpandMode}"
-                                  SelectedValuePath="Content">
-                            <ComboBoxItem Content="click" />
-                            <ComboBoxItem Content="hover" />
-                        </ComboBox>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <Slider Style="{StaticResource ThinSlider}" Width="130"
+                                    AutomationProperties.Name="Spacing"
+                                    Minimum="0" Maximum="40" SmallChange="1" LargeChange="4"
+                                    Value="{Binding IntelligentSpacing}" />
+                            <TextBlock Text="{Binding IntelligentSpacing, StringFormat={}{0:F0} px}" Style="{StaticResource SliderValue}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Rectangle Style="{StaticResource RowDivider}" />
+
+                    <Grid Style="{StaticResource Row}">
+                        <StackPanel Style="{StaticResource RowText}">
+                            <TextBlock Text="Open rolled-up paddocks" Style="{StaticResource RowTitle}" />
+                            <TextBlock Text="Double-click a title to roll a paddock up. On hover, it opens while the pointer rests on it." Style="{StaticResource RowDetail}" />
+                        </StackPanel>
+                        <ComboBox HorizontalAlignment="Right" VerticalAlignment="Center" Width="150"
+                                  AutomationProperties.Name="Open rolled-up paddocks"
+                                  ItemsSource="{Binding RollUpModes}"
+                                  DisplayMemberPath="Label"
+                                  SelectedValuePath="Value"
+                                  SelectedValue="{Binding RollUpExpandMode}" />
+                    </Grid>
+
+                    <Rectangle Style="{StaticResource RowDivider}" />
+
+                    <Grid Style="{StaticResource Row}">
+                        <StackPanel Style="{StaticResource RowText}">
+                            <TextBlock Text="Auto-Organize" Style="{StaticResource RowTitle}" />
+                            <TextBlock Text="Rules that put new desktop items into paddocks by themselves" Style="{StaticResource RowDetail}" />
+                        </StackPanel>
+                        <Button Content="Rules…"
+                                Style="{StaticResource PlainButton}"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Center"
+                                Click="AutoOrganize_Click" />
                     </Grid>
                 </StackPanel>
             </Border>
 
-            <!-- Appearance section -->
-            <TextBlock Text="DEFAULT APPEARANCE"
-                       FontFamily="Segoe UI Variable, Segoe UI"
-                       FontSize="11"
-                       FontWeight="Medium"
-                       Foreground="{DynamicResource TextTertiary}"
-                       Margin="14,0,0,6" />
-
-            <Border Background="{DynamicResource SettingsCardBackground}"
-                    CornerRadius="12"
-                    Padding="16,4"
-                    Margin="0,0,0,20">
+            <!-- New paddocks -->
+            <TextBlock Text="NEW PADDOCKS" Style="{StaticResource SectionHeading}" />
+            <Border Style="{StaticResource Card}" Margin="0,0,0,6">
                 <StackPanel>
-                    <Grid Height="44">
-                        <TextBlock Text="Opacity"
-                                   FontFamily="Segoe UI Variable, Segoe UI"
-                                   FontSize="14"
-                                   Foreground="{DynamicResource TextPrimary}"
-                                   VerticalAlignment="Center" />
-                        <StackPanel Orientation="Horizontal"
-                                    HorizontalAlignment="Right"
-                                    VerticalAlignment="Center">
-                            <Slider Width="120"
-                                    Minimum="0.2" Maximum="1.0"
-                                    Value="{Binding DefaultOpacity}"
-                                    VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding DefaultOpacity, StringFormat={}{0:P0}}"
-                                       FontFamily="Segoe UI Variable, Segoe UI"
-                                       FontSize="12"
-                                       Foreground="{DynamicResource TextSecondary}"
-                                       Width="36"
-                                       TextAlignment="Right"
-                                       VerticalAlignment="Center"
-                                       Margin="8,0,0,0" />
+                    <Grid Style="{StaticResource Row}">
+                        <StackPanel Style="{StaticResource RowText}">
+                            <TextBlock Text="Frosted glass" Style="{StaticResource RowTitle}" />
+                            <TextBlock Text="The wallpaper shows through, blurred" Style="{StaticResource RowDetail}" />
                         </StackPanel>
-                    </Grid>
-
-                    <Rectangle Height="0.5" Fill="{DynamicResource Separator}" Margin="-16,0" />
-
-                    <Grid Height="44">
-                        <TextBlock Text="Corner Radius"
-                                   FontFamily="Segoe UI Variable, Segoe UI"
-                                   FontSize="14"
-                                   Foreground="{DynamicResource TextPrimary}"
-                                   VerticalAlignment="Center" />
-                        <StackPanel Orientation="Horizontal"
-                                    HorizontalAlignment="Right"
-                                    VerticalAlignment="Center">
-                            <Slider Width="120"
-                                    Minimum="0" Maximum="32"
-                                    Value="{Binding DefaultCornerRadius}"
-                                    VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding DefaultCornerRadius, StringFormat={}{0:F0}px}"
-                                       FontFamily="Segoe UI Variable, Segoe UI"
-                                       FontSize="12"
-                                       Foreground="{DynamicResource TextSecondary}"
-                                       Width="36"
-                                       TextAlignment="Right"
-                                       VerticalAlignment="Center"
-                                       Margin="8,0,0,0" />
-                        </StackPanel>
-                    </Grid>
-
-                    <Rectangle Height="0.5" Fill="{DynamicResource Separator}" Margin="-16,0" />
-
-                    <Grid Height="52">
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="Frosted Glass"
-                                       FontFamily="Segoe UI Variable, Segoe UI"
-                                       FontSize="14"
-                                       Foreground="{DynamicResource TextPrimary}" />
-                            <TextBlock Text="New paddocks show the wallpaper through, blurred"
-                                       FontFamily="Segoe UI Variable, Segoe UI"
-                                       FontSize="11"
-                                       Foreground="{DynamicResource TextTertiary}"
-                                       Margin="0,1,0,0" />
-                        </StackPanel>
-                        <CheckBox HorizontalAlignment="Right"
-                                  VerticalAlignment="Center"
+                        <CheckBox Style="{StaticResource Switch}"
+                                  AutomationProperties.Name="Frosted glass for new paddocks"
                                   IsChecked="{Binding DefaultFrostedGlass}" />
                     </Grid>
 
-                    <Rectangle Height="0.5" Fill="{DynamicResource Separator}" Margin="-16,0" />
+                    <Rectangle Style="{StaticResource RowDivider}" />
 
-                    <Grid Height="44">
-                        <TextBlock Text="Zone Spacing"
-                                   FontFamily="Segoe UI Variable, Segoe UI"
-                                   FontSize="14"
-                                   Foreground="{DynamicResource TextPrimary}"
-                                   VerticalAlignment="Center" />
-                        <StackPanel Orientation="Horizontal"
-                                    HorizontalAlignment="Right"
-                                    VerticalAlignment="Center">
-                            <Slider Width="120"
-                                    Minimum="0" Maximum="40"
-                                    Value="{Binding IntelligentSpacing}"
-                                    VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding IntelligentSpacing, StringFormat={}{0:F0}px}"
-                                       FontFamily="Segoe UI Variable, Segoe UI"
-                                       FontSize="12"
-                                       Foreground="{DynamicResource TextSecondary}"
-                                       Width="36"
-                                       TextAlignment="Right"
-                                       VerticalAlignment="Center"
-                                       Margin="8,0,0,0" />
+                    <Grid Style="{StaticResource Row}">
+                        <StackPanel Style="{StaticResource RowText}">
+                            <TextBlock Text="Opacity" Style="{StaticResource RowTitle}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <Slider Style="{StaticResource ThinSlider}" Width="130"
+                                    AutomationProperties.Name="Opacity of new paddocks"
+                                    Minimum="0.2" Maximum="1.0" SmallChange="0.05" LargeChange="0.1"
+                                    Value="{Binding DefaultOpacity}" />
+                            <TextBlock Text="{Binding DefaultOpacity, StringFormat={}{0:P0}}" Style="{StaticResource SliderValue}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Rectangle Style="{StaticResource RowDivider}" />
+
+                    <Grid Style="{StaticResource Row}">
+                        <StackPanel Style="{StaticResource RowText}">
+                            <TextBlock Text="Corner radius" Style="{StaticResource RowTitle}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <Slider Style="{StaticResource ThinSlider}" Width="130"
+                                    AutomationProperties.Name="Corner radius of new paddocks"
+                                    Minimum="0" Maximum="32" SmallChange="1" LargeChange="4"
+                                    Value="{Binding DefaultCornerRadius}" />
+                            <TextBlock Text="{Binding DefaultCornerRadius, StringFormat={}{0:F0} px}" Style="{StaticResource SliderValue}" />
                         </StackPanel>
                     </Grid>
                 </StackPanel>
             </Border>
 
-            <!-- Version -->
-            <TextBlock Text="Paddock v0.1.0"
-                       FontFamily="Segoe UI Variable, Segoe UI"
-                       FontSize="11"
-                       Foreground="{DynamicResource TextTertiary}"
-                       HorizontalAlignment="Center"
-                       Margin="0,8,0,0" />
+            <TextBlock Text="A paddock's own colour, icon size, font and title are in its right-click menu → Appearance…"
+                       Style="{StaticResource RowDetail}"
+                       Margin="14,0,14,20" />
 
+            <!-- Footer -->
+            <Grid>
+                <StackPanel Orientation="Horizontal">
+                    <Button Content="Quick Guide" Style="{StaticResource LinkButton}" Click="Guide_Click" />
+                    <TextBlock Text="·" Foreground="{DynamicResource TextTertiary}" Margin="8,0" />
+                    <Button Content="Open Log" Style="{StaticResource LinkButton}"
+                            ToolTip="What Paddock has been doing — useful when something goes wrong"
+                            Click="Log_Click" />
+                </StackPanel>
+                <TextBlock Text="{Binding VersionText}"
+                           FontSize="12"
+                           Foreground="{DynamicResource TextSecondary}"
+                           HorizontalAlignment="Right" />
+            </Grid>
         </StackPanel>
     </ScrollViewer>
 </Window>

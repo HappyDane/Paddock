@@ -18,6 +18,7 @@ public class IconViewModel : INotifyPropertyChanged
     private BitmapSource? _rawImage;
     private ImageSource? _iconImage;
     private IconTintSpec? _tint;
+    private bool _isSelected;
 
     public IconViewModel(IconEntry entry, IconTintSpec? tint = null)
         : this(entry, ((App)Application.Current).IconExtractor, tint)
@@ -53,6 +54,20 @@ public class IconViewModel : INotifyPropertyChanged
 
     /// <summary>True when Paddock moved this item off the desktop.</summary>
     public bool IsManaged => _entry.Managed;
+
+    /// <summary>Selected in its paddock: drawn highlighted, and part of what a drag or Enter acts on.</summary>
+    public bool IsSelected
+    {
+        get => _isSelected;
+        set
+        {
+            if (_isSelected == value)
+                return;
+
+            _isSelected = value;
+            OnPropertyChanged();
+        }
+    }
 
     /// <summary>
     /// The item's icon, tinted when the paddock asks for it. Filled in

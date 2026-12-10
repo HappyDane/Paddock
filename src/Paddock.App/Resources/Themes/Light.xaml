@@ -29,12 +29,21 @@
     <!-- General UI -->
     <SolidColorBrush x:Key="WindowBackground" Color="#FFFFFF" />
     <SolidColorBrush x:Key="TextPrimary" Color="#1C1C1E" />
-    <SolidColorBrush x:Key="TextSecondary" Color="#8E8E93" />
-    <SolidColorBrush x:Key="TextTertiary" Color="#AEAEB2" />
+    <SolidColorBrush x:Key="TextSecondary" Color="#636366" />
+    <SolidColorBrush x:Key="TextTertiary" Color="#8E8E93" />
     <SolidColorBrush x:Key="AccentColor" Color="#007AFF" />
     <SolidColorBrush x:Key="SurfaceColor" Color="#F2F2F7" />
     <SolidColorBrush x:Key="SurfaceSecondary" Color="#FFFFFF" />
     <SolidColorBrush x:Key="Separator" Color="#E5E5EA" />
+
+    <!-- Buttons, fields and switches in Paddock's own windows -->
+    <SolidColorBrush x:Key="ButtonBackground" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="ButtonBorder" Color="#D1D1D6" />
+    <SolidColorBrush x:Key="ButtonHoverShade" Color="#0D000000" />
+    <SolidColorBrush x:Key="FieldBackground" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="FieldBorder" Color="#D1D1D6" />
+    <SolidColorBrush x:Key="WarningText" Color="#B25000" />
+    <SolidColorBrush x:Key="SwitchOff" Color="#D1D1D6" />
 
     <!-- Settings window -->
     <SolidColorBrush x:Key="SettingsBackground" Color="#F2F2F7" />
