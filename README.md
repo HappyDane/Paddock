@@ -137,7 +137,8 @@ dotnet publish src/Paddock.App -c Release -p:PublishProfile=win-x64
 Output: a single self-contained `Paddock.exe` — no .NET runtime required on the target machine.
 
 ### Releasing
-Add a section for the version to [CHANGELOG.md](CHANGELOG.md), then push a tag:
+Add a section for the version to [CHANGELOG.md](CHANGELOG.md), then either open
+**Actions → release → Run workflow** and type the version (`1.2.3`), or push a tag:
 ```bash
 git tag v1.2.3 && git push origin v1.2.3
 ```

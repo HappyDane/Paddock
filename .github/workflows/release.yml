@@ -1,8 +1,10 @@
 name: release
 
-# Push a tag like v1.2.3 and this publishes a GitHub release with Paddock.exe:
+# Publishes a GitHub release with Paddock.exe. Two ways to start it:
 #
-#   git tag v1.2.3 && git push origin v1.2.3
+#   - Actions → release → Run workflow, type the version (1.2.3). The release
+#     and its tag v1.2.3 are made from the branch chosen there.
+#   - Push a tag:  git tag v1.2.3 && git push origin v1.2.3
 #
 # The exe is built, unit-tested and driven on a real desktop by the same
 # workflow every push gets (windows.yml); nothing is released unless all of
@@ -11,26 +13,45 @@ name: release
 on:
   push:
     tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to release, like 1.2.3 (CHANGELOG.md should have a section for it)
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 jobs:
   version:
-    name: Read the version from the tag
+    name: Decide the version
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.read.outputs.version }}
+      tag: ${{ steps.read.outputs.tag }}
     steps:
       - id: read
         env:
-          TAG: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          # Typed into Run workflow, or else the tag that was pushed.
+          REQUESTED: ${{ inputs.version || github.ref_name }}
         run: |
-          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "Tag '$TAG' is not of the form v1.2.3." >&2
+          VERSION="${REQUESTED#v}"
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "'$REQUESTED' is not a version of the form 1.2.3." >&2
             exit 1
           fi
-          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+
+          # Find out now, not after ten minutes of tests.
+          if gh release view "v$VERSION" > /dev/null 2>&1; then
+            echo "Release v$VERSION already exists." >&2
+            exit 1
+          fi
+
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
 
   verify:
     name: Build and test
@@ -81,11 +102,13 @@ jobs:
       - name: Create the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ needs.version.outputs.tag }}
           VERSION: ${{ needs.version.outputs.version }}
+        # Started by hand, the tag does not exist yet: it is created here, on
+        # the commit that was just built and tested.
         run: >
           gh release create "$TAG"
           release/Paddock.exe release/Paddock.exe.sha256
           --title "Paddock $VERSION"
           --notes-file notes.md
-          --verify-tag
+          --target "$GITHUB_SHA"
