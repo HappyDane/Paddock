@@ -12,8 +12,8 @@
         PreviewKeyDown="Window_PreviewKeyDown">
 
     <Window.Resources>
-        <!-- A settings row: text on the left, its control on the right. -->
-        <Style x:Key="Row" TargetType="Grid">
+        <!-- A settings row: its control docked on the right, the text in what is left. -->
+        <Style x:Key="Row" TargetType="DockPanel">
             <Setter Property="MinHeight" Value="52" />
         </Style>
 
@@ -67,30 +67,30 @@
             <TextBlock Text="GENERAL" Style="{StaticResource SectionHeading}" />
             <Border Style="{StaticResource Card}" Margin="0,0,0,20">
                 <StackPanel>
-                    <Grid Style="{StaticResource Row}">
+                    <DockPanel Style="{StaticResource Row}">
+                        <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}"
+                                  AutomationProperties.Name="Start with Windows"
+                                  IsChecked="{Binding StartWithWindows}" />
                         <StackPanel Style="{StaticResource RowText}">
                             <TextBlock Text="Start with Windows" Style="{StaticResource RowTitle}" />
                             <TextBlock Text="Your paddocks are there as soon as you sign in" Style="{StaticResource RowDetail}" />
                         </StackPanel>
-                        <CheckBox Style="{StaticResource Switch}"
-                                  AutomationProperties.Name="Start with Windows"
-                                  IsChecked="{Binding StartWithWindows}" />
-                    </Grid>
+                    </DockPanel>
 
                     <Rectangle Style="{StaticResource RowDivider}" />
 
-                    <Grid Style="{StaticResource Row}">
-                        <StackPanel Style="{StaticResource RowText}">
-                            <TextBlock Text="Theme" Style="{StaticResource RowTitle}" />
-                            <TextBlock Text="For menus, panels and Paddock's windows" Style="{StaticResource RowDetail}" />
-                        </StackPanel>
-                        <ComboBox HorizontalAlignment="Right" VerticalAlignment="Center" Width="150"
+                    <DockPanel Style="{StaticResource Row}">
+                        <ComboBox DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center" Width="150"
                                   AutomationProperties.Name="Theme"
                                   ItemsSource="{Binding Themes}"
                                   DisplayMemberPath="Label"
                                   SelectedValuePath="Value"
                                   SelectedValue="{Binding GlobalTheme}" />
-                    </Grid>
+                        <StackPanel Style="{StaticResource RowText}">
+                            <TextBlock Text="Theme" Style="{StaticResource RowTitle}" />
+                            <TextBlock Text="For menus, panels and Paddock's windows" Style="{StaticResource RowDetail}" />
+                        </StackPanel>
+                    </DockPanel>
                 </StackPanel>
             </Border>
 
@@ -98,12 +98,8 @@
             <TextBlock Text="SHOW AND HIDE" Style="{StaticResource SectionHeading}" />
             <Border Style="{StaticResource Card}" Margin="0,0,0,20">
                 <StackPanel>
-                    <Grid Style="{StaticResource Row}">
-                        <StackPanel Style="{StaticResource RowText}">
-                            <TextBlock Text="Keyboard shortcut" Style="{StaticResource RowTitle}" />
-                            <TextBlock Text="{Binding HotkeyDetail}" Style="{StaticResource HotkeyDetail}" />
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <DockPanel Style="{StaticResource Row}">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                             <Button x:Name="HotkeyButton"
                                     Style="{StaticResource HotkeyButton}"
                                     Content="{Binding HotkeyText}"
@@ -117,31 +113,35 @@
                                       AutomationProperties.Name="Keyboard shortcut"
                                       IsChecked="{Binding QuickHideEnabled}" />
                         </StackPanel>
-                    </Grid>
+                        <StackPanel Style="{StaticResource RowText}">
+                            <TextBlock Text="Keyboard shortcut" Style="{StaticResource RowTitle}" />
+                            <TextBlock Text="{Binding HotkeyDetail}" Style="{StaticResource HotkeyDetail}" />
+                        </StackPanel>
+                    </DockPanel>
 
                     <Rectangle Style="{StaticResource RowDivider}" />
 
-                    <Grid Style="{StaticResource Row}">
+                    <DockPanel Style="{StaticResource Row}">
+                        <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}"
+                                  AutomationProperties.Name="Double-click Desktop"
+                                  IsChecked="{Binding DoubleClickToHide}" />
                         <StackPanel Style="{StaticResource RowText}">
                             <TextBlock Text="Double-click the desktop" Style="{StaticResource RowTitle}" />
                             <TextBlock Text="Double-click an empty spot to hide your paddocks, and again to show them" Style="{StaticResource RowDetail}" />
                         </StackPanel>
-                        <CheckBox Style="{StaticResource Switch}"
-                                  AutomationProperties.Name="Double-click Desktop"
-                                  IsChecked="{Binding DoubleClickToHide}" />
-                    </Grid>
+                    </DockPanel>
 
                     <Rectangle Style="{StaticResource RowDivider}" />
 
-                    <Grid Style="{StaticResource Row}">
+                    <DockPanel Style="{StaticResource Row}">
+                        <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}"
+                                  AutomationProperties.Name="Hide desktop icons too"
+                                  IsChecked="{Binding QuickHideDesktopIcons}" />
                         <StackPanel Style="{StaticResource RowText}">
                             <TextBlock Text="Hide desktop icons too" Style="{StaticResource RowTitle}" />
                             <TextBlock Text="Hiding paddocks also hides the icons left on the desktop" Style="{StaticResource RowDetail}" />
                         </StackPanel>
-                        <CheckBox Style="{StaticResource Switch}"
-                                  AutomationProperties.Name="Hide desktop icons too"
-                                  IsChecked="{Binding QuickHideDesktopIcons}" />
-                    </Grid>
+                    </DockPanel>
                 </StackPanel>
             </Border>
 
@@ -149,72 +149,72 @@
             <TextBlock Text="ARRANGING" Style="{StaticResource SectionHeading}" />
             <Border Style="{StaticResource Card}" Margin="0,0,0,20">
                 <StackPanel>
-                    <Grid Style="{StaticResource Row}">
+                    <DockPanel Style="{StaticResource Row}">
+                        <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}"
+                                  AutomationProperties.Name="Draw on the desktop"
+                                  IsChecked="{Binding DrawOnDesktop}" />
                         <StackPanel Style="{StaticResource RowText}">
                             <TextBlock Text="Draw on the desktop" Style="{StaticResource RowTitle}" />
                             <TextBlock Text="Hold the right mouse button on an empty spot and drag to draw a paddock" Style="{StaticResource RowDetail}" />
                         </StackPanel>
-                        <CheckBox Style="{StaticResource Switch}"
-                                  AutomationProperties.Name="Draw on the desktop"
-                                  IsChecked="{Binding DrawOnDesktop}" />
-                    </Grid>
+                    </DockPanel>
 
                     <Rectangle Style="{StaticResource RowDivider}" />
 
-                    <Grid Style="{StaticResource Row}">
+                    <DockPanel Style="{StaticResource Row}">
+                        <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}"
+                                  AutomationProperties.Name="Snap into place"
+                                  IsChecked="{Binding SnapEnabled}" />
                         <StackPanel Style="{StaticResource RowText}">
                             <TextBlock Text="Snap into place" Style="{StaticResource RowTitle}" />
                             <TextBlock Text="Paddocks line up with each other and the screen edges. Hold Alt to place one freely." Style="{StaticResource RowDetail}" />
                         </StackPanel>
-                        <CheckBox Style="{StaticResource Switch}"
-                                  AutomationProperties.Name="Snap into place"
-                                  IsChecked="{Binding SnapEnabled}" />
-                    </Grid>
+                    </DockPanel>
 
                     <Rectangle Style="{StaticResource RowDivider}" />
 
-                    <Grid Style="{StaticResource Row}" IsEnabled="{Binding SnapEnabled}">
-                        <StackPanel Style="{StaticResource RowText}">
-                            <TextBlock Text="Spacing" Style="{StaticResource RowTitle}" />
-                            <TextBlock Text="The gap snapping keeps between paddocks" Style="{StaticResource RowDetail}" />
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <DockPanel Style="{StaticResource Row}" IsEnabled="{Binding SnapEnabled}">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                             <Slider Style="{StaticResource ThinSlider}" Width="130"
                                     AutomationProperties.Name="Spacing"
                                     Minimum="0" Maximum="40" SmallChange="1" LargeChange="4"
                                     Value="{Binding IntelligentSpacing}" />
                             <TextBlock Text="{Binding IntelligentSpacing, StringFormat={}{0:F0} px}" Style="{StaticResource SliderValue}" />
                         </StackPanel>
-                    </Grid>
+                        <StackPanel Style="{StaticResource RowText}">
+                            <TextBlock Text="Spacing" Style="{StaticResource RowTitle}" />
+                            <TextBlock Text="The gap snapping keeps between paddocks" Style="{StaticResource RowDetail}" />
+                        </StackPanel>
+                    </DockPanel>
 
                     <Rectangle Style="{StaticResource RowDivider}" />
 
-                    <Grid Style="{StaticResource Row}">
-                        <StackPanel Style="{StaticResource RowText}">
-                            <TextBlock Text="Open rolled-up paddocks" Style="{StaticResource RowTitle}" />
-                            <TextBlock Text="Double-click a title to roll a paddock up. On hover, it opens while the pointer rests on it." Style="{StaticResource RowDetail}" />
-                        </StackPanel>
-                        <ComboBox HorizontalAlignment="Right" VerticalAlignment="Center" Width="150"
+                    <DockPanel Style="{StaticResource Row}">
+                        <ComboBox DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center" Width="150"
                                   AutomationProperties.Name="Open rolled-up paddocks"
                                   ItemsSource="{Binding RollUpModes}"
                                   DisplayMemberPath="Label"
                                   SelectedValuePath="Value"
                                   SelectedValue="{Binding RollUpExpandMode}" />
-                    </Grid>
+                        <StackPanel Style="{StaticResource RowText}">
+                            <TextBlock Text="Open rolled-up paddocks" Style="{StaticResource RowTitle}" />
+                            <TextBlock Text="Double-click a title to roll a paddock up. On hover, it opens while the pointer rests on it." Style="{StaticResource RowDetail}" />
+                        </StackPanel>
+                    </DockPanel>
 
                     <Rectangle Style="{StaticResource RowDivider}" />
 
-                    <Grid Style="{StaticResource Row}">
-                        <StackPanel Style="{StaticResource RowText}">
-                            <TextBlock Text="Auto-Organize" Style="{StaticResource RowTitle}" />
-                            <TextBlock Text="Rules that put new desktop items into paddocks by themselves" Style="{StaticResource RowDetail}" />
-                        </StackPanel>
-                        <Button Content="Rules…"
+                    <DockPanel Style="{StaticResource Row}">
+                        <Button DockPanel.Dock="Right" Content="Rules…"
                                 Style="{StaticResource PlainButton}"
                                 HorizontalAlignment="Right"
                                 VerticalAlignment="Center"
                                 Click="AutoOrganize_Click" />
-                    </Grid>
+                        <StackPanel Style="{StaticResource RowText}">
+                            <TextBlock Text="Auto-Organize" Style="{StaticResource RowTitle}" />
+                            <TextBlock Text="Rules that put new desktop items into paddocks by themselves" Style="{StaticResource RowDetail}" />
+                        </StackPanel>
+                    </DockPanel>
                 </StackPanel>
             </Border>
 
@@ -222,45 +222,45 @@
             <TextBlock Text="NEW PADDOCKS" Style="{StaticResource SectionHeading}" />
             <Border Style="{StaticResource Card}" Margin="0,0,0,6">
                 <StackPanel>
-                    <Grid Style="{StaticResource Row}">
+                    <DockPanel Style="{StaticResource Row}">
+                        <CheckBox DockPanel.Dock="Right" Style="{StaticResource Switch}"
+                                  AutomationProperties.Name="Frosted glass for new paddocks"
+                                  IsChecked="{Binding DefaultFrostedGlass}" />
                         <StackPanel Style="{StaticResource RowText}">
                             <TextBlock Text="Frosted glass" Style="{StaticResource RowTitle}" />
                             <TextBlock Text="The wallpaper shows through, blurred" Style="{StaticResource RowDetail}" />
                         </StackPanel>
-                        <CheckBox Style="{StaticResource Switch}"
-                                  AutomationProperties.Name="Frosted glass for new paddocks"
-                                  IsChecked="{Binding DefaultFrostedGlass}" />
-                    </Grid>
+                    </DockPanel>
 
                     <Rectangle Style="{StaticResource RowDivider}" />
 
-                    <Grid Style="{StaticResource Row}">
-                        <StackPanel Style="{StaticResource RowText}">
-                            <TextBlock Text="Opacity" Style="{StaticResource RowTitle}" />
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <DockPanel Style="{StaticResource Row}">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                             <Slider Style="{StaticResource ThinSlider}" Width="130"
                                     AutomationProperties.Name="Opacity of new paddocks"
                                     Minimum="0.2" Maximum="1.0" SmallChange="0.05" LargeChange="0.1"
                                     Value="{Binding DefaultOpacity}" />
                             <TextBlock Text="{Binding DefaultOpacity, StringFormat={}{0:P0}}" Style="{StaticResource SliderValue}" />
                         </StackPanel>
-                    </Grid>
+                        <StackPanel Style="{StaticResource RowText}">
+                            <TextBlock Text="Opacity" Style="{StaticResource RowTitle}" />
+                        </StackPanel>
+                    </DockPanel>
 
                     <Rectangle Style="{StaticResource RowDivider}" />
 
-                    <Grid Style="{StaticResource Row}">
-                        <StackPanel Style="{StaticResource RowText}">
-                            <TextBlock Text="Corner radius" Style="{StaticResource RowTitle}" />
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <DockPanel Style="{StaticResource Row}">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                             <Slider Style="{StaticResource ThinSlider}" Width="130"
                                     AutomationProperties.Name="Corner radius of new paddocks"
                                     Minimum="0" Maximum="32" SmallChange="1" LargeChange="4"
                                     Value="{Binding DefaultCornerRadius}" />
                             <TextBlock Text="{Binding DefaultCornerRadius, StringFormat={}{0:F0} px}" Style="{StaticResource SliderValue}" />
                         </StackPanel>
-                    </Grid>
+                        <StackPanel Style="{StaticResource RowText}">
+                            <TextBlock Text="Corner radius" Style="{StaticResource RowTitle}" />
+                        </StackPanel>
+                    </DockPanel>
                 </StackPanel>
             </Border>
 
