@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Windows;
 using Microsoft.Win32;
 using Paddock.App.Services;
@@ -44,13 +45,16 @@ public partial class App : Application, ITrayCommands
     /// </summary>
     internal bool HotkeyActive { get; private set; }
 
-    /// <summary>What this build calls itself: "1.2.0".</summary>
+    /// <summary>What this build calls itself: "1.2.0", or "1.2.0-rc.1" for a release candidate.</summary>
     internal static string VersionText
     {
         get
         {
-            var version = typeof(App).Assembly.GetName().Version;
-            return version is null ? "?" : $"{version.Major}.{version.Minor}.{version.Build}";
+            // Not AssemblyName.Version, which is numbers only and so cannot
+            // tell a candidate from the release. The SDK adds "+<commit>".
+            var version = typeof(App).Assembly
+                .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+            return string.IsNullOrEmpty(version) ? "?" : version.Split('+')[0];
         }
     }
 
