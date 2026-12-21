@@ -176,8 +176,10 @@ Output: `artifacts/publish/win-x64/Paddock.exe` — a single self-contained exec
 
 ### Releasing
 One version for everything: `<Version>` in `Directory.Build.props` (Settings
-shows it, the exe carries it). Pushing a tag `v1.2.3` — or Actions → release →
-Run workflow with the version, which creates the tag itself — runs
+shows it, the exe carries it). Actions → release → Run workflow makes a
+*release candidate* (the default: a GitHub pre-release `v1.2.3-rc.N`, numbered
+from the existing tags, never "latest") or the *final release* `v1.2.3`, and
+creates the tag itself. Pushing a tag `v1.2.3-rc.1` or `v1.2.3` — or that — runs
 `.github/workflows/release.yml`: it calls `windows.yml` with that version (unit
 tests, publish, desktop smoke on both Windows versions) and then publishes a
 GitHub release with `Paddock.exe`, a checksum, and the tag's section of

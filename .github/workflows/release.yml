@@ -2,21 +2,31 @@ name: release
 
 # Publishes a GitHub release with Paddock.exe. Two ways to start it:
 #
-#   - Actions → release → Run workflow, type the version (1.2.3). The release
-#     and its tag v1.2.3 are made from the branch chosen there.
-#   - Push a tag:  git tag v1.2.3 && git push origin v1.2.3
+#   - Actions → release → Run workflow: choose a release candidate or the final
+#     release, and type the version (1.2.3; 1.2 means 1.2.0). The release and
+#     its tag are made from the branch chosen there. Candidates are numbered
+#     here: v1.2.3-rc.1, then v1.2.3-rc.2, ...
+#   - Push a tag:  git tag v1.2.3 && git push origin v1.2.3  (or v1.2.3-rc.1)
+#
+# A release candidate is a GitHub pre-release: it is marked as such and never
+# becomes the "latest" release that the README's download link points to.
 #
 # The exe is built, unit-tested and driven on a real desktop by the same
 # workflow every push gets (windows.yml); nothing is released unless all of
-# that passes. Release notes are the tag's section of CHANGELOG.md.
+# that passes. Release notes are the version's section of CHANGELOG.md.
 
 on:
   push:
-    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+    tags: ["v[0-9]+.[0-9]+.[0-9]+", "v[0-9]+.[0-9]+.[0-9]+-rc.[0-9]+"]
   workflow_dispatch:
     inputs:
+      kind:
+        description: What to make
+        type: choice
+        options: [release candidate, final release]
+        default: release candidate
       version:
-        description: Version to release, like 1.2.3 (CHANGELOG.md should have a section for it)
+        description: Version, like 1.2.3 (CHANGELOG.md should have a section for it). Candidates get their -rc number by themselves.
         required: true
         type: string
 
@@ -29,7 +39,9 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.read.outputs.version }}
+      base: ${{ steps.read.outputs.base }}
       tag: ${{ steps.read.outputs.tag }}
+      prerelease: ${{ steps.read.outputs.prerelease }}
     steps:
       - id: read
         env:
@@ -37,21 +49,50 @@ jobs:
           GH_REPO: ${{ github.repository }}
           # Typed into Run workflow, or else the tag that was pushed.
           REQUESTED: ${{ inputs.version || github.ref_name }}
+          # Empty when a tag was pushed: the tag itself says what it is.
+          KIND: ${{ inputs.kind }}
         run: |
-          VERSION="${REQUESTED#v}"
-          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "'$REQUESTED' is not a version of the form 1.2.3." >&2
+          if [[ ! "$REQUESTED" =~ ^v?([0-9]+\.[0-9]+)(\.[0-9]+)?(-rc\.[0-9]+)?$ ]]; then
+            echo "::error::'$REQUESTED' is not a version like 1.2.3."
             exit 1
           fi
+          BASE="${BASH_REMATCH[1]}${BASH_REMATCH[2]:-.0}"
+          RC="${BASH_REMATCH[3]}"
+
+          if [[ "$KIND" == "final release" && -n "$RC" ]]; then
+            echo "::error::'$REQUESTED' is a release candidate, but a final release was asked for."
+            exit 1
+          fi
+
+          # Every existing tag of this version: v1.2.3, v1.2.3-rc.1, ...
+          # (A failure to list them stops here rather than reusing a number.)
+          TAGS=$(gh api --paginate "repos/$GH_REPO/git/matching-refs/tags/v$BASE" --jq '.[].ref | ltrimstr("refs/tags/")')
+
+          # A pushed tag is of course there already; a typed version must be new.
+          if [[ -n "$KIND" || -n "$RC" ]] && grep -qxF "v$BASE" <<< "$TAGS"; then
+            echo "::error::v$BASE is already released. Choose a higher version."
+            exit 1
+          fi
+
+          if [[ "$KIND" == "release candidate" && -z "$RC" ]]; then
+            LAST=$(sed -nE "s/^v${BASE//./\\.}-rc\.([0-9]+)\$/\1/p" <<< "$TAGS" | sort -n | tail -1)
+            RC="-rc.$(( 10#${LAST:-0} + 1 ))"
+          fi
+          VERSION="$BASE$RC"
 
           # Find out now, not after ten minutes of tests.
           if gh release view "v$VERSION" > /dev/null 2>&1; then
-            echo "Release v$VERSION already exists." >&2
+            echo "::error::Release v$VERSION already exists."
             exit 1
           fi
 
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+          {
+            echo "version=$VERSION"
+            echo "base=$BASE"
+            echo "tag=v$VERSION"
+            echo "prerelease=$([[ -n "$RC" ]] && echo true || echo false)"
+          } >> "$GITHUB_OUTPUT"
+          echo "Making **Paddock $VERSION** from \`$GITHUB_REF_NAME\`." >> "$GITHUB_STEP_SUMMARY"
 
   verify:
     name: Build and test
@@ -80,7 +121,9 @@ jobs:
 
       - name: Release notes from CHANGELOG.md
         env:
-          VERSION: ${{ needs.version.outputs.version }}
+          # A candidate has the notes of the version it is a candidate for.
+          VERSION: ${{ needs.version.outputs.base }}
+          PRERELEASE: ${{ needs.version.outputs.prerelease }}
         run: |
           # Everything under "## <version>" up to the next "## " heading.
           awk -v version="$VERSION" '
@@ -90,6 +133,15 @@ jobs:
 
           if [ ! -s notes.md ]; then
             echo "CHANGELOG.md has no section for $VERSION." > notes.md
+          fi
+
+          if [ "$PRERELEASE" = true ]; then
+            {
+              echo "> **Release candidate** for $VERSION, for trying out before the final release."
+              echo
+              cat notes.md
+            } > candidate.md
+            mv candidate.md notes.md
           fi
 
           {
@@ -104,6 +156,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.version.outputs.tag }}
           VERSION: ${{ needs.version.outputs.version }}
+          PRERELEASE: ${{ needs.version.outputs.prerelease }}
         # Started by hand, the tag does not exist yet: it is created here, on
         # the commit that was just built and tested.
         run: >
@@ -112,3 +165,4 @@ jobs:
           --title "Paddock $VERSION"
           --notes-file notes.md
           --target "$GITHUB_SHA"
+          --prerelease="$PRERELEASE"

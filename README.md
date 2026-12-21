@@ -137,11 +137,17 @@ dotnet publish src/Paddock.App -c Release -p:PublishProfile=win-x64
 Output: a single self-contained `Paddock.exe` — no .NET runtime required on the target machine.
 
 ### Releasing
-Add a section for the version to [CHANGELOG.md](CHANGELOG.md), then either open
-**Actions → release → Run workflow** and type the version (`1.2.3`), or push a tag:
-```bash
-git tag v1.2.3 && git push origin v1.2.3
-```
+1. Add a section for the version to [CHANGELOG.md](CHANGELOG.md).
+2. **Release candidate:** open
+   [**Actions → release**](https://github.com/HappyDane/Paddock/actions/workflows/release.yml)
+   **→ Run workflow**, leave *release candidate* chosen and type the version
+   (`1.2.3`). You get a GitHub pre-release `v1.2.3-rc.1`; run it again after
+   fixes for `-rc.2`, and so on. The download link above keeps pointing at the
+   last final release.
+3. **Final release:** when a candidate is good, run it again with *final release*
+   and the same version.
+
+Pushing a tag (`v1.2.3-rc.1` or `v1.2.3`) does the same.
 `.github/workflows/release.yml` stamps that version on the exe, runs the unit
 tests and the desktop smoke test, and — only if they pass — publishes a GitHub
 release with `Paddock.exe`, its SHA-256 and the changelog section as notes.
